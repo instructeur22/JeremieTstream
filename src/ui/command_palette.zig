@@ -58,7 +58,7 @@ fn commands() []const Command {
             .{ .label_key = .palette_cmd_rss, .keywords = "rss flux feeds", .icon = icons.tvg.lucide.rss, .tab = .RSS },
             .{ .label_key = .nav_browser, .keywords = "browser navigateur web", .icon = icons.tvg.lucide.globe, .tab = .Web },
             .{ .label_key = .nav_wallpapers, .keywords = "wallpapers fonds ecran", .icon = icons.tvg.lucide.image, .tab = .Wallpapers },
-            .{ .label_key = .palette_cmd_connect, .keywords = "connect connexions plex jellyfin", .icon = icons.tvg.lucide.plug, .route = .connect },
+            .{ .label_key = .palette_cmd_connect, .keywords = "connect connexions plex", .icon = icons.tvg.lucide.plug, .route = .connect },
             .{ .label_key = .nav_downloads, .keywords = "downloads telechargements", .icon = icons.tvg.lucide.download, .tab = .Downloads },
             .{ .label_key = .nav_queue, .keywords = "queue file attente", .icon = icons.tvg.lucide.list, .tab = .Queue },
             .{ .label_key = .nav_history, .keywords = "history historique", .icon = icons.tvg.lucide.clock, .tab = .History },

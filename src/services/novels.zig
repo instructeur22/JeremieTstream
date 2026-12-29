@@ -2474,7 +2474,7 @@ fn renderChaptersView() void {
             .id_extra = 1,
             .color_text = .{ .color = theme.colors.text_secondary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
@@ -2630,7 +2630,7 @@ fn renderReaderView() void {
             .id_extra = 1,
             .color_text = .{ .color = theme.colors.text_secondary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
@@ -2653,7 +2653,7 @@ fn renderReaderView() void {
             .id_extra = 2,
             .color_text = .{ .color = theme.colors.text_secondary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
@@ -2663,7 +2663,7 @@ fn renderReaderView() void {
             .id_extra = 3,
             .color_text = .{ .color = theme.colors.text_secondary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
@@ -2675,7 +2675,7 @@ fn renderReaderView() void {
             .id_extra = 4,
             .color_text = .{ .color = if (state.app.novels.current_chapter > 0) theme.colors.text_primary else theme.colors.text_tertiary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
@@ -2685,7 +2685,7 @@ fn renderReaderView() void {
             .id_extra = 5,
             .color_text = .{ .color = if (state.app.novels.current_chapter + 1 < ch_total or ch_has_more) theme.colors.text_primary else theme.colors.text_tertiary },
             .gravity_y = 0.5,
-            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else .{},
+            .min_size_content = if (phone) .{ .w = 20, .h = 20 } else null,
             .margin = if (phone) dvui.Rect.all(0) else null,
             .padding = if (phone) dvui.Rect.all(12) else dvui.Rect.all(4),
         })) {
