@@ -3,6 +3,7 @@ const dvui = @import("dvui");
 const c = @import("../../core/c.zig");
 const components = @import("../components.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
 const labelText = settings.labelText;
@@ -20,16 +21,16 @@ pub fn renderPlaybackTab() void {
     const btn_text_active = theme.colors.text_on_accent;
 
     // ── Video Processing ──
-    sectionHeader("Video Processing", "GPU acceleration and image quality", 20, @src());
+    sectionHeader(i18n.t(.playback_video_title), i18n.t(.playback_video_desc), 20, @src());
 
     // HW Decode — neutral toggle row; applies mpv option on change. Android
     // always decodes in software (hwdec_feedback_pure.optionValue, #229), so
     // the toggle would do nothing there.
     if (comptime @import("builtin").abi.isAndroid()) {
-        components.bodyText(@src(), "Hardware decoding is off on Android: the player decodes in software.", theme.colors.text_secondary);
+        components.bodyText(@src(), i18n.t(.playback_hwdec_android), theme.colors.text_secondary);
     } else {
         const before = state.app.hwdec_enabled;
-        components.toggleRow(@src(), "Hardware Decoding", "GPU video decode (auto)", &state.app.hwdec_enabled);
+        components.toggleRow(@src(), i18n.t(.playback_hwdec), i18n.t(.playback_hwdec_desc), &state.app.hwdec_enabled);
         if (state.app.hwdec_enabled != before) {
             for (state.app.players.items) |p| {
                 _ = c.mpv.mpv_set_option_string(p.mpv_ctx, "hwdec", @import("../../player/hwdec_feedback_pure.zig").optionValue(state.app.hwdec_enabled, @import("builtin").abi.isAndroid(), false));
@@ -41,7 +42,7 @@ pub fn renderPlaybackTab() void {
     // Deband — neutral toggle row; applies mpv option on change.
     {
         const before = state.app.deband_enabled;
-        components.toggleRow(@src(), "Deband Filter", "Smooth color banding", &state.app.deband_enabled);
+        components.toggleRow(@src(), i18n.t(.playback_deband), i18n.t(.playback_deband_desc), &state.app.deband_enabled);
         if (state.app.deband_enabled != before) {
             for (state.app.players.items) |p| {
                 _ = c.mpv.mpv_set_option_string(p.mpv_ctx, "deband", if (state.app.deband_enabled) "yes" else "no");
@@ -53,7 +54,7 @@ pub fn renderPlaybackTab() void {
     // Auto-Advance toggle row — pure bool flip, no side effects.
     {
         const before = state.app.auto_advance;
-        components.toggleRow(@src(), "Auto-Advance", "Play next on end", &state.app.auto_advance);
+        components.toggleRow(@src(), i18n.t(.playback_auto_advance), i18n.t(.playback_auto_advance_desc), &state.app.auto_advance);
         if (state.app.auto_advance != before) state.markConfigDirty();
     }
 
@@ -62,8 +63,8 @@ pub fn renderPlaybackTab() void {
     // credits matched across a season's local episodes by audio fingerprint.
     // Replaces the old anime-only "Auto-Skip (Anime)" toggle; its config key
     // anime_skip_enabled is kept in sync (= mode != Off) for older builds.
-    sectionHeader("Skip Intros & Credits", "anime-skip.com, chapter titles, or matched across a season's episodes", 24, @src());
-    settingRow("Skip intros & credits", 251, @src());
+    sectionHeader(i18n.t(.playback_skip_title), i18n.t(.playback_skip_desc), 24, @src());
+    settingRow(i18n.t(.playback_skip_row), 251, @src());
     {
         const skip_policy = @import("../../services/skip_policy_pure.zig");
         const opts = [_][]const u8{ skip_policy.modeLabel(.off), skip_policy.modeLabel(.button), skip_policy.modeLabel(.auto) };
@@ -80,28 +81,28 @@ pub fn renderPlaybackTab() void {
     if (state.app.skip_mode == 2) {
         {
             const before = state.app.anime_skip_intro;
-            components.toggleRow(@src(), "Skip Intro", "Opening / OP", &state.app.anime_skip_intro);
+            components.toggleRow(@src(), i18n.t(.playback_skip_intro), i18n.t(.playback_skip_intro_desc), &state.app.anime_skip_intro);
             if (state.app.anime_skip_intro != before) state.markConfigDirty();
         }
         {
             const before = state.app.anime_skip_recap;
-            components.toggleRow(@src(), "Skip Recap", "\"Previously on…\" segments", &state.app.anime_skip_recap);
+            components.toggleRow(@src(), i18n.t(.playback_skip_recap), i18n.t(.playback_skip_recap_desc), &state.app.anime_skip_recap);
             if (state.app.anime_skip_recap != before) state.markConfigDirty();
         }
         {
             const before = state.app.anime_skip_credits;
-            components.toggleRow(@src(), "Skip Credits", "Ending / ED (otherwise a Next episode button)", &state.app.anime_skip_credits);
+            components.toggleRow(@src(), i18n.t(.playback_skip_credits), i18n.t(.playback_skip_credits_desc), &state.app.anime_skip_credits);
             if (state.app.anime_skip_credits != before) state.markConfigDirty();
         }
         {
             const before = state.app.anime_skip_preview;
-            components.toggleRow(@src(), "Skip Preview", "Next-episode preview", &state.app.anime_skip_preview);
+            components.toggleRow(@src(), i18n.t(.playback_skip_preview), i18n.t(.playback_skip_preview_desc), &state.app.anime_skip_preview);
             if (state.app.anime_skip_preview != before) state.markConfigDirty();
         }
     }
 
     // Video Scaler — segment.
-    settingRow("Video Scaler", 250, @src());
+    settingRow(i18n.t(.playback_scaler), 250, @src());
     {
         const sn = [_][]const u8{ "EWA Lanczos (HQ)", "Bilinear (Fast)", "Spline36" };
         const sv = [_][]const u8{ "ewa_lanczossharp", "bilinear", "spline36" };
@@ -116,10 +117,10 @@ pub fn renderPlaybackTab() void {
     }
 
     // ── Audio Equalizer ──
-    sectionHeader("Audio Equalizer", "Quick presets for different content types", 22, @src());
+    sectionHeader(i18n.t(.playback_eq_title), i18n.t(.playback_eq_desc), 22, @src());
     {
         const av_pure = @import("../../player/av_pure.zig");
-        const en = [_][]const u8{ "Flat", "Bass+", "Voice", "Cinema", "Loud" };
+        const en = [_][]const u8{ i18n.t(.playback_eq_flat), i18n.t(.playback_eq_bass), i18n.t(.playback_eq_voice), i18n.t(.playback_eq_cinema), i18n.t(.playback_eq_loud) };
         const sel: usize = @min(state.app.eq_preset, en.len - 1);
         if (components.segment(@src(), &en, sel)) |clicked| {
             state.app.eq_preset = clicked;
@@ -138,24 +139,24 @@ pub fn renderPlaybackTab() void {
     // They take effect on the NEXT file opened: mpv reads them as options at
     // player init, and re-applying them live would mean tearing down the audio
     // chain mid-playback.
-    sectionHeader("Playback Extras", "Applied to the next file you open", 25, @src());
+    sectionHeader(i18n.t(.playback_extras_title), i18n.t(.playback_extras_desc), 25, @src());
     {
         const before_pf = state.app.prefetch_playlist;
-        components.toggleRow(@src(), "Prefetch next in playlist", "Instant next-episode start. Costs a second concurrent download — on a torrent, a whole extra swarm.", &state.app.prefetch_playlist);
+        components.toggleRow(@src(), i18n.t(.playback_prefetch), i18n.t(.playback_prefetch_desc), &state.app.prefetch_playlist);
         const before_pt = state.app.audio_passthrough;
-        components.toggleRow(@src(), "Audio passthrough (AC3/DTS/E-AC3)", "Bitstream to an AV receiver instead of decoding. Silence if your output cannot decode it. TrueHD/Atmos needs a patched mpv and is not offered.", &state.app.audio_passthrough);
+        components.toggleRow(@src(), i18n.t(.playback_passthrough), i18n.t(.playback_passthrough_desc), &state.app.audio_passthrough);
         const before_ex = state.app.audio_exclusive;
-        components.toggleRow(@src(), "Exclusive audio device", "Bit-perfect output. Nothing else on the machine can make a sound while a player is open.", &state.app.audio_exclusive);
+        components.toggleRow(@src(), i18n.t(.playback_exclusive), i18n.t(.playback_exclusive_desc), &state.app.audio_exclusive);
         if (before_pf != state.app.prefetch_playlist or
             before_pt != state.app.audio_passthrough or
             before_ex != state.app.audio_exclusive)
         {
             state.markConfigDirty();
-            state.showToast("Applies to the next file you open");
+            state.showToast(i18n.t(.playback_next_file_toast));
         }
     }
     // ── Audio Output ──
-    sectionHeader("Audio Output", "Route sound to a specific output device", 26, @src());
+    sectionHeader(i18n.t(.playback_audio_output), i18n.t(.playback_audio_output_desc), 26, @src());
     {
         const av_device = @import("../../player/av_device_pure.zig");
         // Device list + active device, cached: `audio-device-list` is a
@@ -222,22 +223,22 @@ pub fn renderPlaybackTab() void {
                     @memcpy(Cache.cur_buf[0..d.name_len], d.name[0..d.name_len]);
                     Cache.cur_len = d.name_len;
                     var toast_buf: [192]u8 = undefined;
-                    const msg = std.fmt.bufPrint(&toast_buf, "Audio output: {s}", .{d.label()}) catch "Audio output changed";
+                    const msg = i18n.tf(&toast_buf, .playback_audio_changed, &.{d.label()});
                     state.showToast(msg);
                 }
             }
             if (Cache.count == 0) {
-                _ = dvui.label(@src(), "No output devices reported yet.", .{}, .{ .id_extra = 3390, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+                _ = dvui.label(@src(), "{s}", .{i18n.t(.playback_no_devices)}, .{ .id_extra = 3390, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
             }
         } else {
-            _ = dvui.label(@src(), "Open a player to pick an output device.", .{}, .{ .id_extra = 3391, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+            _ = dvui.label(@src(), "{s}", .{i18n.t(.playback_open_for_devices)}, .{ .id_extra = 3391, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
         }
     }
 
     // ── Streaming ──
-    sectionHeader("Streaming", "yt-dlp backend for web streams", 23, @src());
+    sectionHeader(i18n.t(.playback_streaming_title), i18n.t(.playback_streaming_desc), 23, @src());
 
-    settingRow("Stream Quality", 230, @src());
+    settingRow(i18n.t(.playback_stream_quality), 230, @src());
     {
         const qn = [_][]const u8{ "720p", "1080p", "4K", "Audio" };
         const sel: usize = @min(state.app.ytdl_format_idx, qn.len - 1);

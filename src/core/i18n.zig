@@ -12,8 +12,10 @@ pub const locales = pure.locales;
 const tags = pure.shippingTags();
 
 /// Index into `pure.locales`. Written by the UI thread, read anywhere.
-var current = std.atomic.Value(u8).init(0);
-/// Explicit choice from config ("" = follow the system). UI thread only.
+/// Defaults to French in JeremieTstream; English remains the secondary fallback.
+var current = std.atomic.Value(u8).init(@intCast(pure.default_locale_index));
+/// Explicit choice from config: "" = default French, "system" = follow OS,
+/// or a shipping locale tag ("fr", "en", ...). UI thread only.
 var pref_buf: [16]u8 = @splat(0);
 var pref_len: usize = 0;
 
@@ -39,35 +41,54 @@ pub fn currentTag() []const u8 {
     return tags[current.load(.acquire)];
 }
 
-/// Persisted preference: "" for system, else a shipping tag.
+pub fn isFrench() bool {
+    return std.ascii.eqlIgnoreCase(std.mem.sliceTo(currentTag(), '-'), "fr");
+}
+
+pub fn contentProfile() pure.ContentProfile {
+    return pure.contentProfileFor(currentTag());
+}
+
+/// Persisted preference: "" for default French, "system" for OS, else a tag.
 pub fn preference() []const u8 {
     return pref_buf[0..pref_len];
 }
 
 /// Set the preference (from config load or the settings picker) and apply it.
-/// Unknown/oversized values fall back to following the system.
+/// Empty resets to default French; "system" follows the OS language.
 pub fn setPreference(raw: []const u8) void {
-    var norm_buf: [32]u8 = undefined;
-    const tag = pure.normalize(raw, &norm_buf);
+    const trimmed = std.mem.trim(u8, raw, " \t\r\n");
     pref_len = 0;
-    if (tag.len > 0 and tag.len <= pref_buf.len) {
-        @memcpy(pref_buf[0..tag.len], tag);
-        pref_len = tag.len;
+    if (std.ascii.eqlIgnoreCase(trimmed, "system")) {
+        @memcpy(pref_buf[0.."system".len], "system");
+        pref_len = "system".len;
+    } else {
+        var norm_buf: [32]u8 = undefined;
+        const tag = pure.normalize(trimmed, &norm_buf);
+        if (tag.len > 0 and tag.len <= pref_buf.len) {
+            @memcpy(pref_buf[0..tag.len], tag);
+            pref_len = tag.len;
+        }
     }
     apply();
 }
 
-/// Re-negotiate from the preference, else LC_ALL / LC_MESSAGES / LANG, else
-/// the platform language (macOS/iOS AppleLanguages).
+/// Re-negotiate from the preference: "" -> French default, "system" -> OS
+/// language (with French fallback), else the chosen tag (with French fallback).
 pub fn apply() void {
-    const raw = if (pref_len > 0) pref_buf[0..pref_len] else systemLocale();
-    current.store(@intCast(pure.negotiate(&tags, raw)), .release);
+    const pref = pref_buf[0..pref_len];
+    if (pref.len == 0) {
+        current.store(@intCast(pure.default_locale_index), .release);
+        return;
+    }
+    const raw = if (std.ascii.eqlIgnoreCase(pref, "system")) systemLocale() else pref;
+    current.store(@intCast(pure.negotiateOrDefault(&tags, raw, pure.default_locale_index)), .release);
 }
 
 var platform_buf: [32]u8 = undefined;
 
 pub fn systemIndex() usize {
-    return pure.negotiate(&tags, systemLocale());
+    return pure.negotiateOrDefault(&tags, systemLocale(), pure.default_locale_index);
 }
 
 fn systemLocale() []const u8 {
@@ -112,7 +133,7 @@ const Cf = struct {
 /// key resolved through the fallback chain. `want` is a tag or an
 /// Accept-Language value; empty means the host's active locale.
 pub fn writeJson(w: *std.Io.Writer, want: []const u8) !void {
-    const idx = if (want.len > 0) pure.negotiate(&tags, want) else currentIndex();
+    const idx = if (want.len > 0) pure.negotiateOrDefault(&tags, want, currentIndex()) else currentIndex();
     try w.writeAll("{\"locale\":");
     try std.json.Stringify.value(tags[idx], .{}, w);
     try w.writeAll(",\"available\":[");

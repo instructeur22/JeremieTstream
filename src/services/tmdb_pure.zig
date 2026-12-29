@@ -617,6 +617,43 @@ test "browse accepts whitespace between the results key and array" {
     try std.testing.expectEqual(@as(usize, 1), splitResultObjects(body, &objects));
 }
 
+/// Append TMDB `language=` query param unless already present or the endpoint
+/// returns non-localized data (`external_ids`, `watch/providers`, `images`, `videos`).
+pub fn appendLanguage(buf: []u8, url: []const u8, lang: []const u8) []const u8 {
+    if (lang.len == 0) return url;
+    if (std.mem.indexOf(u8, url, "language=") != null) return url;
+    if (std.mem.indexOf(u8, url, "/external_ids") != null or
+        std.mem.indexOf(u8, url, "/watch/providers") != null or
+        std.mem.indexOf(u8, url, "/images") != null or
+        std.mem.indexOf(u8, url, "/videos") != null) return url;
+    const sep: u8 = if (std.mem.indexOfScalar(u8, url, '?') != null) '&' else '?';
+    return std.fmt.bufPrint(buf, "{s}{c}language={s}", .{ url, sep, lang }) catch url;
+}
+
+test "appendLanguage adds locale param once and skips non-localized endpoints" {
+    var buf: [256]u8 = undefined;
+    try std.testing.expectEqualStrings(
+        "https://api.themoviedb.org/3/movie/popular?page=1&language=fr-FR",
+        appendLanguage(&buf, "https://api.themoviedb.org/3/movie/popular?page=1", "fr-FR"),
+    );
+    try std.testing.expectEqualStrings(
+        "/3/tv/42?language=fr-FR",
+        appendLanguage(&buf, "/3/tv/42", "fr-FR"),
+    );
+    try std.testing.expectEqualStrings(
+        "/3/tv/42?language=en-US",
+        appendLanguage(&buf, "/3/tv/42?language=en-US", "fr-FR"),
+    );
+    try std.testing.expectEqualStrings(
+        "/3/tv/42/external_ids",
+        appendLanguage(&buf, "/3/tv/42/external_ids", "fr-FR"),
+    );
+    try std.testing.expectEqualStrings(
+        "/3/movie/42/videos",
+        appendLanguage(&buf, "/3/movie/42/videos", "fr-FR"),
+    );
+}
+
 /// TV chips must use television endpoints rather than movie theatrical lists.
 pub fn tvWindowUrl(buf: []u8, upcoming: bool, today: []const u8, page: u32) ?[]const u8 {
     if (!upcoming) return std.fmt.bufPrint(buf, "https://api.themoviedb.org/3/tv/on_the_air?page={d}", .{page}) catch null;

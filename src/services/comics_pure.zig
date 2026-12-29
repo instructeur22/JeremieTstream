@@ -402,13 +402,20 @@ pub fn buildSearchUrl(out: []u8, query: []const u8, limit: u32, offset: u32) ?[]
 
 /// Chapter feed for one manga, oldest chapter first — the reader opens ch. 1.
 pub fn buildFeedUrl(out: []u8, manga_id: []const u8, limit: u32, offset: u32) ?[]const u8 {
+    return buildFeedUrlLang(out, manga_id, limit, offset, "en");
+}
+
+/// Language-aware MangaDex chapter feed (`lang`: "fr", "en", ...).
+pub fn buildFeedUrlLang(out: []u8, manga_id: []const u8, limit: u32, offset: u32, lang: []const u8) ?[]const u8 {
     if (!isValidId(manga_id)) return null;
+    if (lang.len < 2 or lang.len > 8) return null;
+    for (lang) |ch| if (!std.ascii.isAlphabetic(ch) and ch != '-') return null;
     return std.fmt.bufPrint(
         out,
-        "{s}/manga/{s}/feed?translatedLanguage%5B%5D=en&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc" ++
+        "{s}/manga/{s}/feed?translatedLanguage%5B%5D={s}&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc" ++
             "&includeEmptyPages=0&includeFuturePublishAt=0&includeExternalUrl=0" ++
             "&limit={d}&offset={d}&includes%5B%5D=scanlation_group" ++ CONTENT_RATING,
-        .{ MD_API, manga_id, limit, offset },
+        .{ MD_API, manga_id, lang, limit, offset },
     ) catch null;
 }
 
@@ -807,6 +814,9 @@ test "buildFeedUrl / buildAtHomeUrl: valid ids only" {
     var buf3: [512]u8 = undefined;
     try std.testing.expect(buildFeedUrl(&buf3, "../admin", 1, 0) == null);
     try std.testing.expect(buildAtHomeUrl(&buf3, "../admin") == null);
+    const fr_feed = buildFeedUrlLang(&buf, id, 10, 0, "fr").?;
+    try std.testing.expect(std.mem.indexOf(u8, fr_feed, "translatedLanguage%5B%5D=fr") != null);
+    try std.testing.expect(buildFeedUrlLang(&buf3, id, 10, 0, "fr&x=1") == null);
 }
 
 test "buildCoverUrl: thumbnail variant, path-escape rejected" {

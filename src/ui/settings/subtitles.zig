@@ -3,6 +3,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const components = @import("../components.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
 const settingRow = settings.settingRow;
@@ -15,7 +16,7 @@ pub fn renderSubtitlesTab() void {
     // Auto-download toggle — governs the on-play keyless fetch.
     {
         const before = state.app.auto_download_subs;
-        components.toggleRow(@src(), "Auto-download subtitles", "Fetch the best match when a video has none — works without any key", &state.app.auto_download_subs);
+        components.toggleRow(@src(), i18n.t(.subs_auto_dl), i18n.t(.subs_auto_dl_desc), &state.app.auto_download_subs);
         if (state.app.auto_download_subs != before) state.markConfigDirty();
     }
 
@@ -23,7 +24,7 @@ pub fn renderSubtitlesTab() void {
     @import("../babel_ui.zig").settingsSection();
 
     // ── OpenSubtitles API Key ── (optional — keyless search works without it)
-    settingRow("OpenSubtitles.com API Key", 42, @src());
+    settingRow(i18n.t(.subs_opensub_key), 42, @src());
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -31,7 +32,7 @@ pub fn renderSubtitlesTab() void {
         });
         defer row.deinit();
 
-        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.opensub_api_key }, .placeholder = "Optional — paste API key from opensubtitles.com", .password_char = "•" }, .{
+        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.opensub_api_key }, .placeholder = i18n.t(.subs_opensub_placeholder), .password_char = "•" }, .{
             .expand = .horizontal,
             .min_size_content = .{ .w = 250, .h = 20 },
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
@@ -46,13 +47,13 @@ pub fn renderSubtitlesTab() void {
         if (opensub_changed) state.markConfigDirty();
     }
     components.bodyText(@src(), if (has_key)
-        "Search includes OpenSubtitles.com results."
+        i18n.t(.subs_opensub_set)
     else
-        "For more results, get a key at opensubtitles.com › Profile › API Consumers.", theme.colors.text_secondary);
+        i18n.t(.subs_opensub_hint), theme.colors.text_secondary);
 
     // ── Subdl API Key ── (optional, FREE per-user key; ZIP downloads)
     const has_subdl = state.app.subdl_api_key_len > 0;
-    settingRow("Subdl API Key", 44, @src());
+    settingRow(i18n.t(.subs_subdl_key), 44, @src());
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -60,7 +61,7 @@ pub fn renderSubtitlesTab() void {
         });
         defer row.deinit();
 
-        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.subdl_api_key }, .placeholder = "Optional — free key from subdl.com/panel/api", .password_char = "•" }, .{
+        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.subdl_api_key }, .placeholder = i18n.t(.subs_subdl_placeholder), .password_char = "•" }, .{
             .expand = .horizontal,
             .min_size_content = .{ .w = 250, .h = 20 },
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
@@ -75,15 +76,15 @@ pub fn renderSubtitlesTab() void {
         if (subdl_changed) state.markConfigDirty();
     }
     components.bodyText(@src(), if (has_subdl)
-        "Search includes Subdl results."
+        i18n.t(.subs_subdl_set)
     else
-        "Get a free Subdl key at subdl.com › Panel › API.", theme.colors.text_secondary);
+        i18n.t(.subs_subdl_hint), theme.colors.text_secondary);
 
     // ── Subtitle Language ── (short codes via segment)
-    settingRow("Search Language", 40, @src());
+    settingRow(i18n.t(.subs_search_lang), 40, @src());
     {
-        const langs = [_][]const u8{ "eng", "spa", "fre", "ger", "por", "ita", "rus", "chi", "jpn", "kor", "hin", "ara", "tur" };
-        const lang_names = [_][]const u8{ "EN", "ES", "FR", "DE", "PT", "IT", "RU", "ZH", "JA", "KO", "HI", "AR", "TR" };
+        const langs = [_][]const u8{ "fre", "eng", "spa", "ger", "por", "ita", "rus", "chi", "jpn", "kor", "hin", "ara", "tur" };
+        const lang_names = [_][]const u8{ "FR", "EN", "ES", "DE", "PT", "IT", "RU", "ZH", "JA", "KO", "HI", "AR", "TR" };
         const current = state.app.sub_lang_buf[0..state.app.sub_lang_len];
         var sel: usize = 0;
         for (langs, 0..) |l, idx| {
@@ -103,7 +104,7 @@ pub fn renderSubtitlesTab() void {
     }
 
     // ── Search Subtitles ── (keyless engine first; keyed joins when set)
-    settingRow("Search Subtitles", 43, @src());
+    settingRow(i18n.t(.subs_search_title), 43, @src());
     {
         const subs = @import("../../services/subtitles.zig");
         const engine_busy = engine.state == .searching or engine.state == .downloading;
@@ -114,7 +115,7 @@ pub fn renderSubtitlesTab() void {
         });
         defer row.deinit();
 
-        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.sub_search_buf }, .placeholder = "Movie/show name…" }, .{
+        var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.sub_search_buf }, .placeholder = i18n.t(.subs_search_placeholder) }, .{
             .expand = .horizontal,
             .min_size_content = .{ .w = 200, .h = 20 },
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
@@ -127,7 +128,7 @@ pub fn renderSubtitlesTab() void {
         te.deinit();
 
         // Search button — primary affordance.
-        const search_clicked = dvui.button(@src(), if (engine_busy) "..." else "Search", .{}, .{
+        const search_clicked = dvui.button(@src(), if (engine_busy) "..." else i18n.t(.subs_btn_search), .{}, .{
             .id_extra = 4301,
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -138,7 +139,7 @@ pub fn renderSubtitlesTab() void {
         });
 
         // Auto-detect from player — secondary (text-only).
-        if (dvui.button(@src(), "Auto", .{}, .{
+        if (dvui.button(@src(), i18n.t(.subs_btn_auto), .{}, .{
             .id_extra = 4302,
             .color_fill = @import("../color_compat.zig").wrap(theme.transparent),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
@@ -157,7 +158,7 @@ pub fn renderSubtitlesTab() void {
             const q_len = std.mem.indexOfScalar(u8, &state.app.sub_search_buf, 0) orelse 0;
             if (q_len > 0) {
                 engine_mod.searchQuery(engine, state.app.sub_search_buf[0..q_len]);
-                const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "eng";
+                const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else i18n.contentProfile().sub_lang_3;
                 if (has_key and !subs.is_searching.load(.acquire)) {
                     subs.searchByQuery(state.app.sub_search_buf[0..q_len], lang);
                 }
@@ -190,9 +191,9 @@ pub fn renderSubtitlesTab() void {
                 .margin = .{ .x = 0, .y = 0, .w = theme.spacing.sm, .h = 0 },
             });
             _ = dvui.label(@src(), "{s}", .{switch (engine.state) {
-                .searching => "Scouring OpenSubtitles and Addic7ed…",
-                .downloading => "Downloading subtitle…",
-                else => "Checking opensubtitles.com…",
+                .searching => i18n.t(.subs_status_scouring),
+                .downloading => i18n.t(.subs_status_downloading),
+                else => i18n.t(.subs_status_checking),
             }}, .{
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
                 .gravity_y = 0.5,
@@ -202,8 +203,10 @@ pub fn renderSubtitlesTab() void {
 
         // Keyless rows — source-tagged; no key required.
         if (engine.result_count > 0) {
-            var count_buf: [48]u8 = undefined;
-            const count_str = @import("opal-fmt").bufPrintZ(&count_buf, "{d} results \xC2\xB7 open providers", .{engine.result_count}) catch "results";
+            var num_buf: [16]u8 = undefined;
+            const num_str = std.fmt.bufPrint(&num_buf, "{d}", .{engine.result_count}) catch "?";
+            var count_buf: [96]u8 = undefined;
+            const count_str = i18n.tf(&count_buf, .subs_results_count, &.{num_str});
             _ = dvui.label(@src(), "{s}", .{count_str}, .{
                 .id_extra = 4402,
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
@@ -258,7 +261,7 @@ pub fn renderSubtitlesTab() void {
                         .gravity_y = 0.5,
                         .margin = .{ .x = theme.spacing.xxs, .y = 0, .w = theme.spacing.xxs, .h = 0 },
                     });
-                    _ = dvui.label(@src(), "Loaded", .{}, .{
+                    _ = dvui.label(@src(), "{s}", .{i18n.t(.subs_loaded)}, .{
                         .id_extra = ri + 4900,
                         .color_text = @import("../color_compat.zig").wrap(theme.colors.success),
                         .gravity_y = 0.5,
@@ -272,7 +275,7 @@ pub fn renderSubtitlesTab() void {
                     });
                 } else {
                     // Download — accent, the single primary action per row.
-                    if (dvui.button(@src(), "Get", .{}, .{
+                    if (dvui.button(@src(), i18n.t(.subs_btn_get), .{}, .{
                         .id_extra = ri + 5000,
                         .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -286,7 +289,7 @@ pub fn renderSubtitlesTab() void {
                 }
             }
         } else if (engine.state == .failed) {
-            _ = dvui.label(@src(), "Nothing surfaced from the open providers — try a shorter title or another language.", .{}, .{
+            _ = dvui.label(@src(), "{s}", .{i18n.t(.subs_empty_open)}, .{
                 .id_extra = 4403,
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
                 .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.xs },
@@ -372,7 +375,7 @@ pub fn renderSubtitlesTab() void {
                 }
 
                 // Download button — accent, the single primary action per row.
-                if (dvui.button(@src(), if (subs.is_downloading.load(.acquire)) "..." else "Get", .{}, .{
+                if (dvui.button(@src(), if (subs.is_downloading.load(.acquire)) "..." else i18n.t(.subs_btn_get), .{}, .{
                     .id_extra = ri + 6000,
                     .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                     .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -444,7 +447,7 @@ pub fn renderSubtitlesTab() void {
                 }
 
                 // Download button — accent, the single primary action per row.
-                if (dvui.button(@src(), if (subs.subdl_is_downloading.load(.acquire)) "..." else "Get", .{}, .{
+                if (dvui.button(@src(), if (subs.subdl_is_downloading.load(.acquire)) "..." else i18n.t(.subs_btn_get), .{}, .{
                     .id_extra = ri + 7500,
                     .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                     .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -462,22 +465,22 @@ pub fn renderSubtitlesTab() void {
     }
 
     // ── Auto-download status ──
-    settingRow("Auto-Download Status", 41, @src());
+    settingRow(i18n.t(.subs_auto_status), 41, @src());
     {
         const status_text = switch (engine.state) {
-            .idle => "Idle — fires when a video starts without subtitles",
-            .searching => "Searching…",
-            .found => "Found subtitles",
-            .downloading => "Downloading…",
-            .ready => "Loaded",
-            .failed => "Not found",
+            .idle => i18n.t(.subs_idle),
+            .searching => i18n.t(.subs_searching),
+            .found => i18n.t(.subs_found),
+            .downloading => i18n.t(.subs_downloading),
+            .ready => i18n.t(.subs_loaded),
+            .failed => i18n.t(.subs_not_found),
         };
         _ = dvui.label(@src(), "{s}", .{status_text}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         });
     }
 
-    _ = dvui.label(@src(), "Shift+J = Search subs for current video | J = Cycle tracks", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.subs_shortcuts_hint)}, .{
         .id_extra = 4201,
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 },

@@ -27,7 +27,7 @@ def violations(sources, allowed):
 
 
 def check(root=ROOT):
-    sources = {str(p.relative_to(root)): p.read_text(encoding='utf-8')
+    sources = {p.relative_to(root).as_posix(): p.read_text(encoding='utf-8')
                for folder in ('core', 'services', 'application')
                for p in (root / 'src' / folder).rglob('*.zig')
                if not p.name.endswith('_test.zig')}

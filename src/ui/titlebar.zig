@@ -249,10 +249,10 @@ pub fn windowTitle(out: *[300]u8, player: ?*@import("../player/player.zig").Medi
         if (player) |p| {
             var buf: [256]u8 = undefined;
             const title = @import("../core/text.zig").safeUtf8Buf(p.playbackDisplayTitle(&buf), &buf);
-            if (title.len > 0) return @import("opal-fmt").bufPrintZ(out, "{s} - Opal", .{title}) catch unreachable;
+            if (title.len > 0) return @import("opal-fmt").bufPrintZ(out, "{s} - " ++ @import("../core/brand.zig").name, .{title}) catch unreachable;
         }
     }
-    return "Opal";
+    return @import("../core/brand.zig").name;
 }
 
 /// SDL hit-test: map a point to drag / resize / normal. The geometry lives in
@@ -429,7 +429,7 @@ pub fn render() void {
             .max_size_content = .{ .w = 16, .h = 16 },
             .gravity_y = 0.5,
         });
-        _ = dvui.label(@src(), "Opal", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{@import("../core/brand.zig").name}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
             .gravity_y = 0.5,
             .margin = .{ .x = 8, .y = 0, .w = 0, .h = 0 },

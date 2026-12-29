@@ -16,6 +16,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const c = @import("../core/c.zig");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const player = @import("../player/player.zig");
 const stream_gate = @import("../player/stream_gate.zig");
 const theme = @import("theme.zig");
@@ -531,7 +532,7 @@ pub fn renderTrackPickerPopover(active_p: *player.MediaPlayer, track_type: []con
     // Bridge to the online finder — subtitles rarely end at the embedded list.
     if (kind == .sub) {
         components.divider();
-        const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "eng";
+        const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else i18n.contentProfile().sub_lang_3;
         var lang_label: [80]u8 = undefined;
         const label = if (phone)
             std.fmt.bufPrint(&lang_label, "Language · {s}", .{lang}) catch "Language"

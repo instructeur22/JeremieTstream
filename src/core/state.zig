@@ -769,7 +769,7 @@ pub const AppState = struct {
     youtube_auto_load_more: bool = true,
     /// youtube.com-style muted preview after resting on a feed card.
     youtube_hover_preview: bool = true,
-    sub_lang_buf: [8]u8 = [_]u8{ 'e', 'n', 'g', 0, 0, 0, 0, 0 },
+    sub_lang_buf: [8]u8 = [_]u8{ 'f', 'r', 'e', 0, 0, 0, 0, 0 },
     sub_lang_len: usize = 3,
     /// Babel (services/babel.zig): live-caption source language ("auto" or a
     /// whisper code), "Translate subtitles to" target ("" = off), recaps.

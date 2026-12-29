@@ -6,6 +6,7 @@ const alloc = @import("../../core/alloc.zig").allocator;
 const workers = @import("../../core/workers.zig");
 const pure = @import("../comics_pure.zig");
 const chapter_list = @import("../comic_chapter_list.zig");
+const i18n = @import("../../core/i18n.zig");
 const core = @import("../comics.zig");
 
 // The alternative URLs belong to the chapter generation that staged them.
@@ -22,25 +23,31 @@ const FEED_MAX_PAGES: u32 = 8;
 
 const FeedResult = enum { listed, empty, failed };
 
-/// Read the English feed into `list`: every release, with its number, volume
-/// and scanlation group, in MangaDex's order (volume, then chapter). `.empty`
-/// means MangaDex answered with no chapters it hosts: popular licensed series
-/// list only links to the official publisher, which the feed leaves out.
+/// Read the localized feed (French first when UI is French, automatic fallback
+/// to English when a series has no French chapters) into `list`.
 fn collectFeed(manga_id: []const u8, list: *chapter_list.Builder) FeedResult {
-    const ok = collectFeedRows(manga_id, list) orelse return .failed;
-    return if (ok) .listed else .empty;
+    const preferred = i18n.contentProfile().manga_lang;
+    const first = collectFeedRows(manga_id, list, preferred);
+    if (first == true) return .listed;
+    if (!std.ascii.eqlIgnoreCase(preferred, "en")) {
+        const fallback = collectFeedRows(manga_id, list, "en");
+        if (fallback == true) return .listed;
+        if (fallback == null and first == null) return .failed;
+        return .empty;
+    }
+    return if (first == null) .failed else .empty;
 }
 
 /// True when rows were added, false when MangaDex listed none, null when the
 /// first feed page could not be read.
-fn collectFeedRows(manga_id: []const u8, list: *chapter_list.Builder) ?bool {
+fn collectFeedRows(manga_id: []const u8, list: *chapter_list.Builder, lang: []const u8) ?bool {
     const feed_buf = alloc.alloc(u8, 2 * 1024 * 1024) catch return null;
     defer alloc.free(feed_buf);
     var offset: u32 = 0;
     var pages: u32 = 0;
     while (pages < FEED_MAX_PAGES) : (pages += 1) {
         var feed_url_buf: [384]u8 = undefined;
-        const feed_url = pure.buildFeedUrl(&feed_url_buf, manga_id, FEED_PAGE, offset) orelse return null;
+        const feed_url = pure.buildFeedUrlLang(&feed_url_buf, manga_id, FEED_PAGE, offset, lang) orelse return null;
         const feed_n = core.fetchUrl(feed_url, feed_buf);
         if (feed_n == 0 or workers.isQuitting()) return partial(list);
         const parsed = std.json.parseFromSlice(std.json.Value, alloc, feed_buf[0..feed_n], .{ .ignore_unknown_fields = true }) catch return partial(list);

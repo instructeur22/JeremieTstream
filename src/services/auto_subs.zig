@@ -13,9 +13,9 @@ const target_policy = @import("auto_subs_pure.zig");
 // Runs in a background thread; UI observes `in_progress` + `status_buf`.
 // ══════════════════════════════════════════════════════════
 
-/// Whisper language for transcription. "auto" = auto-detect, "en" = English, etc.
-pub var whisper_lang: [8]u8 = .{ 'e', 'n', 0, 0, 0, 0, 0, 0 };
-pub var whisper_lang_len: usize = 2;
+/// Whisper language for transcription. "auto" = auto-detect, "fr" = French, "en" = English, etc.
+pub var whisper_lang: [8]u8 = .{ 'a', 'u', 't', 'o', 0, 0, 0, 0 };
+pub var whisper_lang_len: usize = 4;
 
 /// Model size preference: "tiny", "base", "small", "medium"
 pub var whisper_model_size: [8]u8 = .{ 't', 'i', 'n', 'y', 0, 0, 0, 0 };

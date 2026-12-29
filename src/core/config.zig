@@ -448,7 +448,7 @@ pub fn load() void {
     const access_pure = @import("../services/access_pure.zig");
     var restored_bind = remote.bind_mode;
     var restored_port = remote.port;
-    // System locale first; a saved `ui_locale` below overrides it.
+    // French default first; a saved `ui_locale` below ("fr", "en", "system", ...) overrides it.
     @import("i18n.zig").apply();
 
     // Publish readiness even if the config table cannot be queried. Defaults

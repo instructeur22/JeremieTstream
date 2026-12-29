@@ -334,8 +334,9 @@ function applyI18n(root) {
   (root || document).querySelectorAll('[data-i18n-placeholder]').forEach(el => { const s = I18N[el.dataset.i18nPlaceholder]; if (s) el.setAttribute('placeholder', s); });
 }
 function loadI18n() {
-  return api('/i18n?locale=' + encodeURIComponent(navigator.language || ''))
-    .then(d => { I18N = d.strings || {}; document.documentElement.lang = d.locale || 'en'; applyI18n(); })
+  const override = new URLSearchParams(window.location.search).get('lang') || '';
+  return api('/i18n?locale=' + encodeURIComponent(override))
+    .then(d => { I18N = d.strings || {}; document.documentElement.lang = d.locale || 'fr'; applyI18n(); })
     .catch(() => {});
 }
 

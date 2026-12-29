@@ -50,7 +50,10 @@ def test_i18n_key_parity():
     if problems:
         return 'fail', '; '.join(problems)
     missing = {t: len(set(en) - set(k)) for t, k in locales.items() if t != 'en'}
-    return 'pass', f'{len(en)} keys; locales {sorted(locales)}; untranslated (fall back to en): {missing}'
+    if missing.get('fr', len(en)) != 0:
+        fr_miss = sorted(set(en) - set(locales.get('fr', [])))
+        return 'fail', f"fr must cover 100% of en keys; missing {len(fr_miss)}: {fr_miss[:10]}"
+    return 'pass', f'{len(en)} keys; fr=100%; locales {sorted(locales)}; partial fallback to en: {missing}'
 
 
 @test('i18n: negotiation, pt-BR->pt->en fallback, plurals and format execute', 'i18n')
@@ -61,7 +64,9 @@ def test_i18n_pure():
 # Chrome surfaces that must read their labels through i18n.t(). Raise the bar
 # as more of the app migrates; the count is reported every run.
 MIGRATED_SURFACES = ['src/ui/drawer.zig', 'src/ui/header.zig', 'src/ui/footer.zig', 'src/ui/components.zig',
-                     'src/ui/shell.zig', 'src/ui/locale_picker.zig', 'src/ui/addon_index_ui.zig']
+                     'src/ui/shell.zig', 'src/ui/locale_picker.zig', 'src/ui/addon_index_ui.zig',
+                     'src/ui/onboarding.zig', 'src/ui/command_palette.zig', 'src/ui/settings.zig',
+                     'src/ui/home.zig']
 
 
 @test('i18n: chrome surfaces read labels from the string table', 'i18n')

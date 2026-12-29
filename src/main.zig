@@ -223,9 +223,9 @@ var owns_handoff_port = true;
 
 const app_start_options: dvui.App.StartOptions = .{
     .org = "debpalash",
-    .app = "Opal",
+    .app = @import("core/brand.zig").name,
     .size = .{ .w = 1400.0, .h = 820.0 },
-    .title = "Opal",
+    .title = @import("core/brand.zig").name,
     .vsync = true,
     .hidden = builtin.os.tag == .windows,
 };
@@ -246,7 +246,7 @@ fn platformStartOptions() dvui.App.StartOptions {
         prepareCliOpen();
     }
     openWindowed();
-    _ = c.sdl.SDL_SetHint("SDL_APP_NAME", "Opal");
+    _ = c.sdl.SDL_SetHint("SDL_APP_NAME", @import("core/brand.zig").name);
     // A click that activates the window must also reach its target button.
     _ = c.sdl.SDL_SetHint("SDL_MOUSE_FOCUS_CLICKTHROUGH", "1");
     // GPU video (player/gpu_video.zig) needs SDL's OpenGL renderer; set before

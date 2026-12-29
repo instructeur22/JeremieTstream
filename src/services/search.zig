@@ -3,6 +3,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const c = @import("../core/c.zig");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const player = @import("../player/player.zig");
 const theme = @import("../ui/theme.zig");
 const components = @import("../ui/components.zig");
@@ -1454,6 +1455,15 @@ const QUALITY_LABELS = [_][]const u8{ "Any quality", "480p+", "720p+", "1080p+",
 const SEED_VALUES = [_]u16{ 0, 1, 5, 10, 20, 50, 100 };
 const SEED_LABELS = [_][]const u8{ "Any seeds", "1+ seeds", "5+ seeds", "10+ seeds", "20+ seeds", "50+ seeds", "100+ seeds" };
 const SIZE_LABELS = [_][]const u8{ "Any size", "Under 1 GB", "1–5 GB", "5–20 GB", "20 GB+" };
+fn audioLangLabels() [5][]const u8 {
+    return .{
+        i18n.t(.search_audio_all),
+        i18n.t(.search_audio_fr_any),
+        i18n.t(.search_audio_vf_multi),
+        i18n.t(.search_audio_multi),
+        i18n.t(.search_audio_vostfr),
+    };
+}
 var size_choice: usize = 0;
 
 fn renderSearchFilters() void {
@@ -1493,6 +1503,11 @@ fn renderSearchFilters() void {
             3 => 20 * gb - 1,
             else => 0,
         };
+        view_dirty = true;
+    }
+    const audio_labels = audioLangLabels();
+    if (searchSelect(91105, &audio_labels, @backingInt(view_filters.audio_filter))) |v| {
+        view_filters.audio_filter = @fromBackingInt(@intCast(v));
         view_dirty = true;
     }
     renderProviderFacet();
@@ -1539,6 +1554,11 @@ fn renderActiveSearchFilters() void {
         view_filters.provider = null;
         view_dirty = true;
     };
+    const audio_labels = audioLangLabels();
+    if (view_filters.audio_filter != .all and filterChip(91207, audio_labels[@backingInt(view_filters.audio_filter)])) {
+        view_filters.audio_filter = .all;
+        view_dirty = true;
+    }
     if (searchButton(91206, "Clear filters", false)) clearViewFilters();
 }
 
@@ -3211,6 +3231,9 @@ fn renderCompactRowMain(idx: usize, item: *const @import("resolver.zig").Resolve
     content.deinit();
     var actions = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_y = 0.5 });
     defer actions.deinit();
+    if (@import("fr_release_pure.zig").detect(item.name[0..@min(item.name_len, item.name.len)]).label()) |fr_badge| {
+        components.statusPill(fr_badge, .info);
+    }
     if (sources > 1) {
         var count_buf: [24]u8 = undefined;
         components.statusPill(std.fmt.bufPrint(&count_buf, "{d} sources", .{sources}) catch "sources", .info);

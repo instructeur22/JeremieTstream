@@ -5,6 +5,7 @@ const http = @import("../core/http.zig");
 const parse = @import("tmdb_parse.zig");
 const content_cache = @import("../core/content_cache.zig");
 const ccp = @import("../core/content_cache_pure.zig");
+const i18n = @import("../core/i18n.zig");
 const rate_limit = @import("../core/rate_limit.zig");
 
 const alloc = parse.alloc;
@@ -596,7 +597,21 @@ pub fn applyPendingResults() void {
     state.wakeUi();
 }
 
+fn localizedUrl(buf: *[512]u8, raw: ?[]const u8) ?[]const u8 {
+    const url = raw orelse return null;
+    var tmp: [512]u8 = undefined;
+    const localized = @import("tmdb_pure.zig").appendLanguage(&tmp, url, i18n.contentProfile().tmdb_lang);
+    if (localized.len > buf.len) return url;
+    @memcpy(buf[0..localized.len], localized);
+    return buf[0..localized.len];
+}
+
 fn buildApiUrl(buf: *[512]u8, mode: FetchMode, query: []const u8, cat: state.TmdbCategory, mf: state.TmdbMediaFilter, tw: state.TmdbTimeWindow, genre_idx: usize, discover_sort: u8, page: u32) ?[]const u8 {
+    var base_buf: [512]u8 = undefined;
+    return localizedUrl(buf, buildApiUrlBase(&base_buf, mode, query, cat, mf, tw, genre_idx, discover_sort, page));
+}
+
+fn buildApiUrlBase(buf: *[512]u8, mode: FetchMode, query: []const u8, cat: state.TmdbCategory, mf: state.TmdbMediaFilter, tw: state.TmdbTimeWindow, genre_idx: usize, discover_sort: u8, page: u32) ?[]const u8 {
     const trending_mt = switch (mf) {
         .all => "all",
         .movie => "movie",
@@ -895,13 +910,15 @@ fn curlFallbackOwned(url: []const u8, auth_header: []const u8, max_bytes: usize)
 /// Existing callers retain the original compatibility helper below.
 pub fn tmdbApiIntoExpected(path_query: []const u8, key: []const u8, buf: []u8, epoch: @import("../core/bounded_process.zig").CancelEpoch) usize {
     const pure = @import("tmdb_pure.zig");
+    var pq_buf: [704]u8 = undefined;
+    const localized_pq = pure.appendLanguage(&pq_buf, path_query, i18n.contentProfile().tmdb_lang);
     const v4 = pure.keyIsV4(key);
     var url_buf: [768]u8 = undefined;
     const url = if (v4)
-        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{path_query}) catch return 0
+        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{localized_pq}) catch return 0
     else blk: {
-        const sep: u8 = if (std.mem.indexOfScalar(u8, path_query, '?') != null) '&' else '?';
-        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ path_query, sep, key }) catch return 0;
+        const sep: u8 = if (std.mem.indexOfScalar(u8, localized_pq, '?') != null) '&' else '?';
+        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ localized_pq, sep, key }) catch return 0;
     };
     var auth_buf: [320]u8 = undefined;
     const auth: []const u8 = if (v4) (std.fmt.bufPrint(&auth_buf, "Authorization: Bearer {s}", .{key}) catch return 0) else "";
@@ -917,14 +934,17 @@ pub fn tmdbApiIntoExpected(path_query: []const u8, key: []const u8, buf: []u8, e
 }
 
 pub fn tmdbApiInto(path_query: []const u8, key: []const u8, buf: []u8) usize {
-    const v4 = @import("tmdb_pure.zig").keyIsV4(key);
+    const pure = @import("tmdb_pure.zig");
+    var pq_buf: [704]u8 = undefined;
+    const localized_pq = pure.appendLanguage(&pq_buf, path_query, i18n.contentProfile().tmdb_lang);
+    const v4 = pure.keyIsV4(key);
 
     var url_buf: [768]u8 = undefined;
     const url = if (v4)
-        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{path_query}) catch return 0
+        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{localized_pq}) catch return 0
     else blk: {
-        const sep: u8 = if (std.mem.indexOfScalar(u8, path_query, '?') != null) '&' else '?';
-        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ path_query, sep, key }) catch return 0;
+        const sep: u8 = if (std.mem.indexOfScalar(u8, localized_pq, '?') != null) '&' else '?';
+        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ localized_pq, sep, key }) catch return 0;
     };
 
     var auth_buf: [320]u8 = undefined;
@@ -950,14 +970,17 @@ pub fn tmdbApiInto(path_query: []const u8, key: []const u8, buf: []u8) usize {
 }
 
 pub fn tmdbApiOwned(path_query: []const u8, key: []const u8, max_bytes: usize) ?[]u8 {
-    const v4 = @import("tmdb_pure.zig").keyIsV4(key);
+    const pure = @import("tmdb_pure.zig");
+    var pq_buf: [704]u8 = undefined;
+    const localized_pq = pure.appendLanguage(&pq_buf, path_query, i18n.contentProfile().tmdb_lang);
+    const v4 = pure.keyIsV4(key);
 
     var url_buf: [768]u8 = undefined;
     const url = if (v4)
-        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{path_query}) catch return null
+        std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}", .{localized_pq}) catch return null
     else blk: {
-        const sep: u8 = if (std.mem.indexOfScalar(u8, path_query, '?') != null) '&' else '?';
-        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ path_query, sep, key }) catch return null;
+        const sep: u8 = if (std.mem.indexOfScalar(u8, localized_pq, '?') != null) '&' else '?';
+        break :blk std.fmt.bufPrint(&url_buf, "https://api.themoviedb.org{s}{c}api_key={s}", .{ localized_pq, sep, key }) catch return null;
     };
 
     var auth_buf: [320]u8 = undefined;

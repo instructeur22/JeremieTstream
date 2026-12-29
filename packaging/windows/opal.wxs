@@ -28,35 +28,35 @@
 <?endif?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*"
-           Name="Opal"
-           Language="1033"
+           Name="JeremieTstream"
+           Language="1036"
            Version="$(var.ProductVersion)"
-           Manufacturer="Palash Deb"
-           UpgradeCode="0C799FF1-BA01-4B13-A888-A7D036460135">
+           Manufacturer="JeremieTstream"
+           UpgradeCode="1285B7AC-D925-4476-ABE0-2025182A7ACF">
 
     <Package InstallerVersion="500"
              Compressed="yes"
              InstallScope="perMachine"
-             Description="Opal - play everything. The evolved media player."
-             Comments="https://github.com/OpalPlayer/OpalPlayer" />
+             Description="JeremieTstream - lecteur multimédia francophone (basé sur OpalPlayer, GPL-3.0)."
+             Comments="https://github.com/instructeur22/JeremieTstream" />
 
     <MajorUpgrade AllowSameVersionUpgrades="$(var.AllowSameVersionUpgrades)"
                   Schedule="$(var.UpgradeSchedule)"
-                  DowngradeErrorMessage="A newer version of Opal is already installed." />
+                  DowngradeErrorMessage="Une version plus récente de JeremieTstream est déjà installée." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="OpalIcon" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="OpalIcon" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/OpalPlayer/OpalPlayer" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/OpalPlayer/OpalPlayer/issues" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/instructeur22/JeremieTstream" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/instructeur22/JeremieTstream/issues" />
 
     <Directory Id="TARGETDIR" Name="SourceDir">
-      <!-- Per-machine, 64-bit: C:\Program Files\Opal -->
+      <!-- Per-machine, 64-bit: C:\Program Files\JeremieTstream -->
       <Directory Id="ProgramFiles64Folder">
-        <Directory Id="INSTALLFOLDER" Name="Opal" />
+        <Directory Id="INSTALLFOLDER" Name="JeremieTstream" />
       </Directory>
       <Directory Id="ProgramMenuFolder">
-        <Directory Id="OpalMenuFolder" Name="Opal" />
+        <Directory Id="OpalMenuFolder" Name="JeremieTstream" />
       </Directory>
     </Directory>
 
@@ -71,8 +71,8 @@
       -->
       <Component Id="StartMenuShortcut" Guid="06F45DA9-313D-4DFE-B4FA-2FF69C917817">
         <Shortcut Id="OpalStartMenuShortcut"
-                  Name="Opal"
-                  Description="Play everything - the evolved media player"
+                  Name="JeremieTstream"
+                  Description="JeremieTstream - lecteur multimédia francophone"
                   Target="[INSTALLFOLDER]opal.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="OpalIcon" />
@@ -97,10 +97,10 @@
                        Name="Opal" Type="string"
                        Value="Software\Opal\Capabilities" KeyPath="yes" />
         <RegistryValue Root="HKLM" Key="Software\Opal\Capabilities"
-                       Name="ApplicationName" Type="string" Value="Opal" />
+                       Name="ApplicationName" Type="string" Value="JeremieTstream" />
         <RegistryValue Root="HKLM" Key="Software\Opal\Capabilities"
                        Name="ApplicationDescription" Type="string"
-                       Value="Opal - play everything. The evolved media player." />
+                       Value="JeremieTstream - lecteur multimédia francophone (basé sur OpalPlayer, GPL-3.0)." />
 
         <!-- Shared ProgId with the open verb. -->
         <RegistryValue Root="HKLM" Key="Software\Classes\Opal.MediaFile"
@@ -188,7 +188,7 @@
       </Component>
     </DirectoryRef>
 
-    <Feature Id="MainFeature" Title="Opal" Level="1" AllowAdvertise="no">
+    <Feature Id="MainFeature" Title="JeremieTstream" Level="1" AllowAdvertise="no">
       <!-- OpalFiles is emitted by heat.exe at build time. -->
       <ComponentGroupRef Id="OpalFiles" />
       <ComponentRef Id="StartMenuShortcut" />

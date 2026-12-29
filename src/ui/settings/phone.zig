@@ -8,6 +8,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const components = @import("../components.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const cc = @import("../color_compat.zig");
 const settings = @import("../settings.zig");
@@ -54,7 +55,7 @@ pub fn render(id: dvui.Id, tabs: []const settings.NavTab, pane: *const fn (bool)
     if (nav.detail) {
         for (tabs, 0..) |nt, i| {
             if (nt.tab != state.app.settings_tab) continue;
-            if (row(i, icons.tvg.lucide.@"chevron-left", nt.label, .back)) nav = pure.back(nav);
+            if (row(i, icons.tvg.lucide.@"chevron-left", i18n.t(nt.key), .back)) nav = pure.back(nav);
             break;
         }
         // Detail = the shared section pane with the compact gutter.
@@ -69,7 +70,7 @@ pub fn render(id: dvui.Id, tabs: []const settings.NavTab, pane: *const fn (bool)
         .padding = .{ .x = theme.spacing.lg, .y = theme.spacing.lg, .w = theme.spacing.lg, .h = theme.spacing.xl },
     });
     defer list.deinit();
-    components.heroTitle(@src(), "Settings", true);
+    components.heroTitle(@src(), i18n.t(.nav_settings), true);
 
     var group = dvui.box(@src(), .{ .dir = .vertical }, .{
         .expand = .horizontal,
@@ -84,7 +85,7 @@ pub fn render(id: dvui.Id, tabs: []const settings.NavTab, pane: *const fn (bool)
         if (settings.hiddenOnMobile(nt.tab)) continue;
         if (shown > 0) hairline(i);
         shown += 1;
-        if (row(i, nt.icon, nt.label, .section)) {
+        if (row(i, nt.icon, i18n.t(nt.key), .section)) {
             state.app.settings_tab = nt.tab;
             nav = pure.open(@backingInt(nt.tab));
             state.wakeUi();

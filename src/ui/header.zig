@@ -405,7 +405,7 @@ fn renderTitleLabel() void {
     }
 
     if (clean_len == 0) {
-        _ = dvui.label(@src(), "Opal", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{@import("../core/brand.zig").name}, .{
             .gravity_y = 0.5,
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         });

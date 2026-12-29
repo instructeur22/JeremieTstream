@@ -2,6 +2,7 @@
 const dvui = @import("dvui");
 const state = @import("../core/state.zig");
 const components = @import("components.zig");
+const i18n = @import("../core/i18n.zig");
 const theme = @import("theme.zig");
 
 var replay_active: bool = false;
@@ -39,7 +40,7 @@ pub fn render() void {
     win.autoPosition();
     win.autoSize();
 
-    win.dragAreaSet(components.dialogHeader("Welcome to Opal", &open));
+    win.dragAreaSet(components.dialogHeader(i18n.t(.onboarding_title), &open));
     if (!open) {
         finish();
         return;
@@ -53,17 +54,17 @@ pub fn render() void {
 
     var scroll = dvui.scrollArea(@src(), .{}, .{ .expand = .both, .background = false });
     defer scroll.deinit();
-    components.bodyText(@src(), "Play a file on this device or explore movies and TV.", theme.colors.text_secondary);
+    components.bodyText(@src(), i18n.t(.onboarding_body), theme.colors.text_secondary);
     _ = dvui.spacer(@src(), .{ .min_size_content = .{ .h = theme.spacing.md } });
     // Keep the primary action reachable when a narrow pane needs two rows.
     var actions = dvui.flexbox(@src(), .{ .justify_content = .center }, .{ .expand = .horizontal });
     defer actions.deinit();
-    if (components.actionButton(@src(), "Browse movies & TV", .secondary, 2)) {
+    if (components.actionButton(@src(), i18n.t(.onboarding_browse), .secondary, 2)) {
         state.app.browse_source = .TMDB;
         state.app.router.navigate(.browse);
         finish();
     }
-    if (components.actionButton(@src(), "Open a file…", .primary, 1)) {
+    if (components.actionButton(@src(), i18n.t(.onboarding_open_file), .primary, 1)) {
         @import("ui.zig").triggerFileOpen();
         // Desktop keeps Welcome available when the native picker is cancelled.
         if (comptime @import("../core/platform_pure.zig").mobile) finish();

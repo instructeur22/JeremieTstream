@@ -67,9 +67,31 @@ const flags = blk: {
     break :blk files;
 };
 
+// Picker slots: 0 = Français, 1 = English, 2 = System, 3.. = remaining locales.
+const system_slot: usize = 2;
+
+fn slotIsSystem(slot: usize) bool {
+    return slot == system_slot;
+}
+
+fn slotLocaleIndex(slot: usize) usize {
+    if (slot == system_slot) return system_index;
+    const order_pos = if (slot < system_slot) slot else slot - 1;
+    return pure.picker_order[order_pos];
+}
+
+fn selectedSlot() usize {
+    if (std.ascii.eqlIgnoreCase(i18n.preference(), "system")) return system_slot;
+    const active = i18n.currentIndex();
+    for (pure.picker_order, 0..) |loc_idx, pos| {
+        if (loc_idx == active) return if (pos < system_slot) pos else pos + 1;
+    }
+    return 0;
+}
+
 fn option(src: std.builtin.SourceLocation, index: usize, selected: bool, width: f32, trigger: bool) bool {
-    const system = index == 0;
-    const locale = if (system) system_index else index - 1;
+    const system = slotIsSystem(index);
+    const locale = slotLocaleIndex(index);
     const name = if (system) i18n.t(.common_system_default) else i18n.locales[locale].name;
     const t = pure.resolved[locale];
     var buf: [160]u8 = undefined;
@@ -153,8 +175,8 @@ pub fn render() void {
         .color_text = wrap(theme.colors.text_secondary),
         .margin = .{ .y = theme.spacing.sm, .h = theme.spacing.xs },
     });
-    const selected = if (i18n.preference().len == 0) 0 else i18n.currentIndex() + 1;
-    if (selected == 0) system_index = i18n.currentIndex();
+    const selected = selectedSlot();
+    if (selected == system_slot) system_index = i18n.currentIndex();
     const width = dvui.parentGet().data().contentRect().w;
     if (option(@src(), selected, true, @min(width, 340), true)) {
         expanded = !expanded;
@@ -198,13 +220,13 @@ fn dropdown() void {
     var list = dvui.scrollArea(@src(), .{ .horizontal = .none, .vertical = .auto, .vertical_bar = .auto_overlay }, .{ .expand = .both, .background = false });
     defer list.deinit();
     const cell = @floor(@max(1, list.data().contentRect().w - 10) / @as(f32, @floatFromInt(cols)));
-    const selected = if (i18n.preference().len == 0) 0 else i18n.currentIndex() + 1;
+    const selected = selectedSlot();
     for (0..rows) |r| {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = r, .expand = .horizontal });
         defer row.deinit();
         for (r * cols..@min(i18n.locales.len + 1, (r + 1) * cols)) |i| {
             if (option(@src(), i, i == selected, cell, false)) {
-                i18n.setPreference(if (i == 0) "" else i18n.locales[i - 1].tag);
+                i18n.setPreference(if (slotIsSystem(i)) "system" else i18n.locales[slotLocaleIndex(i)].tag);
                 state.markConfigDirty();
                 _ = dismiss();
             }

@@ -169,7 +169,7 @@ pub fn lookupMetadata(kind: Kind, id: i32, key: []const u8) Lookup {
     const path = std.fmt.bufPrint(&path_buf, "/3/{s}/{d}?append_to_response=videos", .{ @tagName(kind), id }) catch return .{};
     const body = @import("tmdb_api.zig").tmdbPreviewApiOwned(path, key) orelse return .{};
     defer allocator.free(body);
-    const meta = pure.parseForId(allocator, body, id) catch return .{ .failure = .invalid_response };
+    const meta = pure.parseForIdWithLang(allocator, body, id, @import("../core/i18n.zig").contentProfile().trailer_lang) catch return .{ .failure = .invalid_response };
     return .{ .metadata = meta, .status = if (meta.trailer_url_len > 0) .ready else .unavailable, .failure = if (meta.trailer_url_len > 0) .none else .no_official_video };
 }
 

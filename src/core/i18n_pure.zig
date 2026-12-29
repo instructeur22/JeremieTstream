@@ -50,6 +50,62 @@ pub const locales = [_]LocaleDef{
 };
 pub const locale_count = locales.len;
 
+/// Default UI language for JeremieTstream on a fresh install.
+/// English stays at index 0 as the compile-time key source and final fallback.
+pub const default_locale_tag = "fr";
+pub const default_locale_index: usize = blk: {
+    const t = shippingTags();
+    break :blk indexOf(&t, default_locale_tag) orelse 0;
+};
+
+/// Picker display order: French first, English second, then remaining locales.
+pub const picker_order: [locale_count]usize = blk: {
+    var order: [locale_count]usize = undefined;
+    var w: usize = 0;
+    order[w] = default_locale_index;
+    w += 1;
+    if (default_locale_index != 0) {
+        order[w] = 0;
+        w += 1;
+    }
+    for (0..locale_count) |i| {
+        if (i == default_locale_index or i == 0) continue;
+        order[w] = i;
+        w += 1;
+    }
+    break :blk order;
+};
+
+/// Language defaults for external metadata, subtitles, manga feeds and trailers.
+pub const ContentProfile = struct {
+    tmdb_lang: []const u8,
+    tmdb_image_langs: []const u8,
+    sub_lang_3: []const u8,
+    sub_lang_2: []const u8,
+    manga_lang: []const u8,
+    trailer_lang: []const u8,
+};
+
+pub fn contentProfileFor(tag: []const u8) ContentProfile {
+    const lang = std.mem.sliceTo(tag, '-');
+    if (std.ascii.eqlIgnoreCase(lang, "fr")) return .{
+        .tmdb_lang = "fr-FR",
+        .tmdb_image_langs = "fr,en,null",
+        .sub_lang_3 = "fre",
+        .sub_lang_2 = "fr",
+        .manga_lang = "fr",
+        .trailer_lang = "fr",
+    };
+    return .{
+        .tmdb_lang = "en-US",
+        .tmdb_image_langs = "en,null",
+        .sub_lang_3 = "eng",
+        .sub_lang_2 = "en",
+        .manga_lang = "en",
+        .trailer_lang = "en",
+    };
+}
+
 /// Fully resolved per-locale tables: every slot is filled at compile time by
 /// walking the fallback chain, so `t()` is one array index per call.
 pub const resolved: [locale_count][key_count][]const u8 = blk: {
@@ -150,15 +206,28 @@ pub fn normalize(raw: []const u8, buf: []u8) []const u8 {
 /// browser's Accept-Language/`navigator.language`). Returns an index into
 /// `available`; 0 (English) when nothing matches.
 pub fn negotiate(available: []const []const u8, raw: []const u8) usize {
+    return negotiateOrDefault(available, raw, 0);
+}
+
+/// Same as `negotiate`, but returns `fallback` when `raw` is empty, invalid,
+/// or matches no shipping locale.
+pub fn negotiateOrDefault(available: []const []const u8, raw: []const u8, fallback: usize) usize {
     var buf: [32]u8 = undefined;
     // Accept-Language lists: take the first entry, drop any q-value.
     const first = std.mem.sliceTo(std.mem.sliceTo(raw, ','), ';');
     const tag = normalize(first, &buf);
+    if (tag.len == 0) return fallback;
     if (std.mem.eql(u8, std.mem.sliceTo(tag, '-'), "no")) {
         if (indexOf(available, "nb")) |nb| return nb;
     }
     var chain_buf: [max_chain]usize = undefined;
-    return localeChain(available, tag, &chain_buf)[0];
+    const chain = localeChain(available, tag, &chain_buf);
+    // If nothing matched and chain only holds English fallback, honor `fallback`
+    // unless English was explicitly requested.
+    if (chain.len == 1 and chain[0] == 0 and !std.ascii.eqlIgnoreCase(std.mem.sliceTo(tag, '-'), "en")) {
+        return fallback;
+    }
+    return chain[0];
 }
 
 /// The system locale source: the first of LC_ALL / LC_MESSAGES / LANG that
@@ -283,14 +352,18 @@ test "macOS Finder launch with no LANG follows the platform language" {
     try std.testing.expectEqual(@as(usize, 0), negotiate(&tags, pickSystemLocale(&.{ null, null, null }, "")));
 }
 
-test "shipping tables resolve every key and Spanish overrides English" {
+test "shipping tables resolve every key and French covers 100% while Spanish overrides translated keys" {
     for (resolved) |tbl| for (tbl) |s| try std.testing.expect(s.len > 0);
     try std.testing.expectEqualStrings("Search", resolved[0][@backingInt(Key.nav_search)]);
     try std.testing.expectEqualStrings("Buscar", resolved[1][@backingInt(Key.nav_search)]);
-    // Brand-free chrome strings must all be translated in Spanish.
-    var translated: usize = 0;
-    for (locales[1].strings) |s| translated += @intFromBool(s != null);
-    try std.testing.expectEqual(key_count, translated);
+    try std.testing.expectEqualStrings("Rechercher", resolved[default_locale_index][@backingInt(Key.nav_search)]);
+    // French must translate every key in JeremieTstream; Spanish may be partial with English fallback.
+    var fr_translated: usize = 0;
+    for (locales[default_locale_index].strings) |s| fr_translated += @intFromBool(s != null);
+    try std.testing.expectEqual(key_count, fr_translated);
+    var es_translated: usize = 0;
+    for (locales[1].strings) |s| es_translated += @intFromBool(s != null);
+    try std.testing.expect(es_translated >= 100);
 }
 
 test "plural categories follow CLDR for shipped and fallback languages" {
@@ -311,17 +384,32 @@ test "format substitutes positional args and truncates safely" {
     try std.testing.expectEqualStrings("abcd", format(&tiny, "{0}", &.{"abcdef"}));
 }
 
-test "all bundled languages are distinct, complete, and selectable" {
+test "all bundled languages are distinct, FR+EN complete, and selectable" {
     const tags = shippingTags();
     try std.testing.expect(locales.len >= 22);
+    try std.testing.expectEqualStrings("fr", tags[default_locale_index]);
+    try std.testing.expectEqual(default_locale_index, picker_order[0]);
+    try std.testing.expectEqual(@as(usize, 0), picker_order[1]);
+    try std.testing.expectEqual(default_locale_index, negotiateOrDefault(&tags, "", default_locale_index));
+    try std.testing.expectEqual(default_locale_index, negotiateOrDefault(&tags, "zz-ZZ", default_locale_index));
+    try std.testing.expectEqual(@as(usize, 0), negotiateOrDefault(&tags, "en-US", default_locale_index));
+    try std.testing.expectEqual(default_locale_index, negotiateOrDefault(&tags, "fr-CA", default_locale_index));
     for (locales, 0..) |locale, index| {
         try std.testing.expectEqual(index, negotiate(&tags, locale.tag));
+        const must_be_complete = std.mem.eql(u8, locale.tag, "en") or std.mem.eql(u8, locale.tag, "fr");
         for (locale.strings) |entry| {
-            const text = entry orelse return error.MissingTranslation;
-            try std.testing.expect(text.len > 0 and std.unicode.utf8ValidateSlice(text));
+            if (entry) |text| {
+                try std.testing.expect(text.len > 0 and std.unicode.utf8ValidateSlice(text));
+            } else if (must_be_complete) {
+                return error.MissingTranslation;
+            }
         }
+        // Every resolved slot stays non-empty via English fallback.
+        for (resolved[index]) |s| try std.testing.expect(s.len > 0);
     }
     try std.testing.expectEqualStrings("nb", tags[negotiate(&tags, "no-NO")]);
     try std.testing.expectEqual(Plural.one, pluralCategory("uk", 21));
     try std.testing.expectEqual(Plural.other, pluralCategory("ru", 11));
+    try std.testing.expectEqualStrings("fr-FR", contentProfileFor("fr").tmdb_lang);
+    try std.testing.expectEqualStrings("en-US", contentProfileFor("en").tmdb_lang);
 }

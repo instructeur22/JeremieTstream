@@ -12,6 +12,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const theme = @import("theme.zig");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const tmdb = @import("../services/tmdb.zig");
 const browser = @import("../services/browser.zig");
 const media_card = @import("media_card.zig");
@@ -64,9 +65,9 @@ pub fn render() void {
         defer col.deinit();
         const card_w = std.math.clamp((dvui.windowRect().w - 16) / 3.25, 92.0, 116.0);
         _ = renderTrendingRail(card_w);
-        if (state.app.tmdb.watchlist.items.len > 0) posterStrip("Watchlist", icons.tvg.lucide.bookmark, &state.app.tmdb.watchlist, .Watchlist, 2, card_w);
-        if (state.app.tmdb.favorites.items.len > 0) posterStrip("Favorites", icons.tvg.lucide.star, &state.app.tmdb.favorites, .Favorites, 3, card_w);
-        if (state.app.tmdb.results.items.len == 0) components.loadingState("Loading your catalog…");
+        if (state.app.tmdb.watchlist.items.len > 0) posterStrip(i18n.t(.home_watchlist), icons.tvg.lucide.bookmark, &state.app.tmdb.watchlist, .Watchlist, 2, card_w);
+        if (state.app.tmdb.favorites.items.len > 0) posterStrip(i18n.t(.home_favorites), icons.tvg.lucide.star, &state.app.tmdb.favorites, .Favorites, 3, card_w);
+        if (state.app.tmdb.results.items.len == 0) components.loadingState(i18n.t(.home_loading_catalog));
         return;
     }
     var user_scroll: dvui.Point = .{};
@@ -103,9 +104,9 @@ pub fn render() void {
             if (!sync.validToken(peer.tokenText())) continue;
             const host = @import("../services/stream_pure.zig").urlHost(url) orelse continue;
             var label: [100]u8 = undefined;
-            const title = std.fmt.bufPrint(&label, "Continue from {s}", .{host}) catch "Continue from device";
-            if (components.actionButton(@src(), if (handoff.busy()) "Connecting…" else title, .secondary, 53400 + i) and !handoff.busy()) {
-                if (!handoff.startPeerJob(i, true)) state.showToast("Could not contact this device");
+            const title = i18n.tf(&label, .home_continue_from, &.{host});
+            if (components.actionButton(@src(), if (handoff.busy()) i18n.t(.home_connecting) else title, .secondary, 53400 + i) and !handoff.busy()) {
+                if (!handoff.startPeerJob(i, true)) state.showToast(i18n.t(.home_device_unreachable));
             }
         }
     }
@@ -206,7 +207,7 @@ pub fn render() void {
         @import("discovery_ui.zig").renderForYouRail(card_w);
     }
     if (watchlist.items.len > 0) {
-        posterStrip("Watchlist", icons.tvg.lucide.bookmark, watchlist, .Watchlist, 2, card_w);
+        posterStrip(i18n.t(.home_watchlist), icons.tvg.lucide.bookmark, watchlist, .Watchlist, 2, card_w);
     }
     const has_library = savedShelves(favorites, card_w);
 
@@ -465,7 +466,7 @@ fn renderTrendingRail(card_w: f32) bool {
     if (t.view != .Trending or t.genre_idx != 0) return false;
     if (t.results.items.len == 0) return false;
 
-    posterStrip("Trending tonight", icons.tvg.lucide.flame, &t.results, .Trending, 4, card_w);
+    posterStrip(i18n.t(.home_trending_tonight), icons.tvg.lucide.flame, &t.results, .Trending, 4, card_w);
     return true;
 }
 
@@ -490,7 +491,7 @@ fn renderHero() void {
     var header_row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
     defer header_row.deinit();
 
-    _ = dvui.label(@src(), "Home", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.nav_home)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
         .font = dvui.themeGet().font_title.withSize(if (tall) theme.font_size.hero else theme.font_size.display),
         .gravity_y = 0.5,
@@ -1154,14 +1155,14 @@ fn savedShelves(favorites: *std.ArrayListUnmanaged(state.TmdbItem), card_w: f32)
             var pair = dvui.box(@src(), .{ .dir = .horizontal, .equal_space = true }, .{ .expand = .horizontal });
             defer pair.deinit();
             var left = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal });
-            posterStrip("Favorites", icons.tvg.lucide.star, favorites, .Favorites, 3, cover_w);
+            posterStrip(i18n.t(.home_favorites), icons.tvg.lucide.star, favorites, .Favorites, 3, cover_w);
             left.deinit();
             var right = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal });
             defer right.deinit();
             return renderLibraryItemsRail(items[0..n], "Library", icons.tvg.lucide.@"library-big", 7700, cover_w, lib_slots[0..]);
         }
     }
-    if (favorites.items.len > 0) posterStrip("Favorites", icons.tvg.lucide.star, favorites, .Favorites, 3, card_w);
+    if (favorites.items.len > 0) posterStrip(i18n.t(.home_favorites), icons.tvg.lucide.star, favorites, .Favorites, 3, card_w);
     return renderLibraryItemsRail(items[0..n], "Your Library", icons.tvg.lucide.@"library-big", 7700, card_w, lib_slots[0..]);
 }
 
@@ -1409,7 +1410,7 @@ fn railHeader(title: []const u8, icon: []const u8, id: usize) *dvui.BoxWidget {
         .gravity_y = 0.5,
         .margin = .{ .x = 0, .y = 0, .w = theme.spacing.sm, .h = 0 },
     });
-    const heading = if (media_card.phone() and std.mem.eql(u8, title, "Trending tonight")) "Trending" else title;
+    const heading = if (media_card.phone() and std.mem.eql(u8, title, i18n.t(.home_trending_tonight))) i18n.t(.home_trending_short) else title;
     _ = dvui.label(@src(), "{s}", .{heading}, .{
         .id_extra = id,
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
@@ -1428,7 +1429,7 @@ fn sectionHeader(title: []const u8, icon: []const u8, view: state.TmdbView, id: 
         sp.deinit();
     }
     if (media_card.phone()) {
-        if (components.iconButtonTouch(@src(), icons.tvg.lucide.@"chevron-right", "See all", 44, 18)) {
+        if (components.iconButtonTouch(@src(), icons.tvg.lucide.@"chevron-right", i18n.t(.home_see_all), 44, 18)) {
             state.app.tmdb.view = view;
             state.app.browse_source = .TMDB;
             state.app.router.navigate(.browse);
@@ -1452,7 +1453,7 @@ fn sectionHeader(title: []const u8, icon: []const u8, view: state.TmdbView, id: 
         state.app.router.navigate(.browse);
     }
     sa.drawBackground();
-    _ = dvui.label(@src(), "See all", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.home_see_all)}, .{
         .id_extra = id + 6100,
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .gravity_y = 0.5,
@@ -1480,7 +1481,7 @@ fn renderEmptyState() void {
         .min_size_content = theme.iconSize(.hero),
         .gravity_x = 0.5,
     });
-    _ = dvui.label(@src(), "Find something to watch", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.home_empty_title)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
         .font = dvui.themeGet().font_title,
         .gravity_x = 0.5,

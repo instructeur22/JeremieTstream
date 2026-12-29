@@ -713,7 +713,7 @@ fn renderBrand(browser_toolbar: bool, compact: bool) void {
         });
         // Desktop windows already carry "Opal" in the title bar: the logo is
         // enough identity and the query gets the room. Phones keep the word.
-        if ((comptime @import("../core/platform_pure.zig").mobile) and (!browser_toolbar or !compact)) _ = dvui.label(@src(), "Opal", .{}, .{
+        if ((comptime @import("../core/platform_pure.zig").mobile) and (!browser_toolbar or !compact)) _ = dvui.label(@src(), "{s}", .{@import("../core/brand.zig").name}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
             .gravity_y = 0.5,
             .margin = .{ .x = theme.spacing.xs, .y = 0, .w = 0, .h = 0 },

@@ -596,7 +596,7 @@ pub fn renderSubPicker() void {
         });
         if ((go or enter) and !engine_busy) {
             const q_len = std.mem.indexOfScalar(u8, &state.app.sub_search_buf, 0) orelse 0;
-            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "en";
+            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else i18n.contentProfile().sub_lang_2;
             if (q_len > 0) {
                 engine_mod.searchQuery(engine, state.app.sub_search_buf[0..q_len]);
                 if (has_key and !subs.is_searching.load(.acquire)) subs.searchByQuery(state.app.sub_search_buf[0..q_len], lang);
@@ -666,7 +666,7 @@ pub fn renderSubPicker() void {
             var sp = dvui.box(@src(), .{}, .{ .expand = .horizontal });
             sp.deinit();
         }
-        const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "eng";
+        const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else i18n.contentProfile().sub_lang_3;
         var lang_buf: [24]u8 = undefined;
         const lang_lbl = std.fmt.bufPrint(&lang_buf, "Language: {s}", .{lang}) catch "Language";
         _ = dvui.label(@src(), "{s}", .{lang_lbl}, .{

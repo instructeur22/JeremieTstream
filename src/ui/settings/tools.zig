@@ -11,6 +11,7 @@ const dvui = @import("dvui");
 const icons = @import("icons");
 const components = @import("../components.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
 const cc = @import("../color_compat.zig");
@@ -27,8 +28,8 @@ var edit_error: []const u8 = "";
 
 pub fn renderToolsTab() void {
     installer.attach();
-    sectionHeader("Helper tools", "Programs Opal runs for playback, downloads and servers. Your own install is used when there is one; otherwise Opal can install its own copy.", 60, @src());
-    components.bodyText(@src(), "Installs are HTTPS downloads into Opal's own folder, verified before use. Nothing is installed until you press Install.", theme.colors.text_tertiary);
+    sectionHeader(i18n.t(.tools_title), i18n.t(.tools_desc), 60, @src());
+    components.bodyText(@src(), i18n.t(.tools_note), theme.colors.text_tertiary);
 
     var waiting = false;
     for (pure.all, 0..) |id, index| {
@@ -39,13 +40,13 @@ pub fn renderToolsTab() void {
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .x = 0, .y = theme.spacing.md, .w = 0, .h = 0 } });
         defer row.deinit();
-        if (components.actionButton(@src(), "Check again", .secondary, 6090)) {
+        if (components.actionButton(@src(), i18n.t(.tools_check_again), .secondary, 6090)) {
             tools.invalidateAll();
             waiting = true;
         }
     }
 
-    sectionHeader("Servers Opal runs", "Background servers Opal downloads and starts for you. Each has its own page.", 61, @src());
+    sectionHeader(i18n.t(.tools_servers_title), i18n.t(.tools_servers_desc), 61, @src());
     renderServers();
 
     // Probes and installs finish on workers; keep painting until they do.
@@ -98,21 +99,21 @@ fn renderTool(id: tools.Id, index: usize) bool {
             spacer.deinit();
         }
         switch (health) {
-            .installing => components.statusPill("Installing…", .info),
-            .checking => components.statusPill("Checking…", .info),
-            .missing => components.statusPill("Not installed", .warn),
-            .ready => components.statusPill("Ready", .success),
-            .unusable => components.statusPill(if (id == .java) "Too old" else "Not working", .err),
+            .installing => components.statusPill(i18n.t(.tools_installing), .info),
+            .checking => components.statusPill(i18n.t(.tools_checking), .info),
+            .missing => components.statusPill(i18n.t(.tools_not_installed), .warn),
+            .ready => components.statusPill(i18n.t(.tools_ready), .success),
+            .unusable => components.statusPill(if (id == .java) i18n.t(.tools_too_old) else i18n.t(.tools_not_working), .err),
         }
         if (can_install and (health == .missing or health == .unusable)) {
-            if (components.actionButton(@src(), "Install", .primary, id_base + 1)) _ = installer.install(id);
+            if (components.actionButton(@src(), i18n.t(.tools_install), .primary, id_base + 1)) _ = installer.install(id);
         } else if (can_install and health == .ready and snap.source == .managed and tracksLatest(id)) {
-            if (components.actionButton(@src(), "Update", .secondary, id_base + 2)) _ = installer.install(id);
+            if (components.actionButton(@src(), i18n.t(.tools_update), .secondary, id_base + 2)) _ = installer.install(id);
         }
         if (snap.found()) {
-            if (components.iconButton(@src(), icons.tvg.lucide.@"folder-open", "Open its folder", false)) openFolder(snap.pathText());
+            if (components.iconButton(@src(), icons.tvg.lucide.@"folder-open", i18n.t(.tools_open_folder), false)) openFolder(snap.pathText());
         }
-        if (components.iconButton(@src(), icons.tvg.lucide.pencil, "Use a copy of your own", editing == id)) toggleEditor(id);
+        if (components.iconButton(@src(), icons.tvg.lucide.pencil, i18n.t(.tools_use_own), editing == id)) toggleEditor(id);
     }
 
     components.bodyText(@src(), spec.purpose, theme.colors.text_secondary);
@@ -184,7 +185,7 @@ fn toggleEditor(id: tools.Id) void {
 }
 
 fn renderEditor(id: tools.Id, id_base: usize) void {
-    components.bodyText(@src(), "Full path to your own copy. Leave empty to let Opal find one.", theme.colors.text_secondary);
+    components.bodyText(@src(), i18n.t(.tools_editor_hint), theme.colors.text_secondary);
     var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
     defer row.deinit();
     var entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &edit_buf } }, .{

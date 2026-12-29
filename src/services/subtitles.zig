@@ -469,7 +469,7 @@ pub fn autoSearchFromPlayer(auto: bool) void {
         defer c.mpv.mpv_free(@ptrCast(title_c));
         const ts = std.mem.span(title_c);
         if (ts.len > 0 and !std.mem.eql(u8, ts, "No file") and !std.mem.eql(u8, ts, "stream")) {
-            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "en";
+            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else @import("../core/i18n.zig").contentProfile().sub_lang_2;
             searchByQuery(ts, lang);
             return;
         }
@@ -491,7 +491,7 @@ pub fn autoSearchFromPlayer(auto: bool) void {
             for (basename[0..copy_len], 0..) |ch, ci| {
                 clean_buf[ci] = if (ch == '.' or ch == '_') ' ' else ch;
             }
-            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else "en";
+            const lang = if (state.app.sub_lang_len > 0) state.app.sub_lang_buf[0..state.app.sub_lang_len] else @import("../core/i18n.zig").contentProfile().sub_lang_2;
             searchByQuery(clean_buf[0..copy_len], lang);
         }
     }

@@ -758,6 +758,7 @@ pub fn searchView(item: *const ResolvedItem) search_view.Item {
         .leech = item.leech,
         .size_bytes = item.size_bytes,
         .score = @import("source_preference_pure.zig").rankedScore(item.score, item.preferred),
+        .audio_lang = @import("fr_release_pure.zig").detect(item.name[0..@min(item.name_len, item.name.len)]),
         .key = actionKey(item),
     };
 }

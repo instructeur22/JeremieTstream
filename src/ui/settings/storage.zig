@@ -3,15 +3,16 @@ const dvui = @import("dvui");
 const components = @import("../components.zig");
 const paths = @import("../../core/paths.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
 const sectionHeader = settings.sectionHeader;
 const settingRow = settings.settingRow;
 
 pub fn renderStorageTab() void {
-    sectionHeader("Storage", "Downloads, library history and cached data", 50, @src());
+    sectionHeader(i18n.t(.settings_tab_storage), i18n.t(.storage_desc), 50, @src());
     // Download Path
-    settingRow("Download Path", 50, @src());
+    settingRow(i18n.t(.storage_dl_path), 50, @src());
     {
         const path = state.app.save_path_buf[0..state.app.save_path_len];
         _ = dvui.label(@src(), "{s}", .{path}, .{
@@ -35,7 +36,7 @@ pub fn renderStorageTab() void {
             .{@import("../../core/io_global.zig").tmpDir(&tmp_dir_buf)},
         ) catch "opal_torrents";
         const preset_paths = [_][]const u8{ dl_path, vid_path, tmp_path };
-        const path_names = [_][]const u8{ "~/Downloads (default)", "~/Videos", "Temp (scratch)" };
+        const path_names = [_][]const u8{ i18n.t(.storage_preset_downloads), i18n.t(.storage_preset_videos), i18n.t(.storage_preset_temp) };
 
         var sel: usize = path_names.len; // none-active sentinel
         for (preset_paths, 0..) |p, idx| {
@@ -54,11 +55,13 @@ pub fn renderStorageTab() void {
         }
     }
     // Watch History Stats
-    settingRow("Watch History", 51, @src());
+    settingRow(i18n.t(.storage_watch_history), 51, @src());
     {
         const watch = @import("../../player/watch_history.zig");
-        var count_buf: [48]u8 = undefined;
-        const count_str = @import("opal-fmt").bufPrintZ(&count_buf, "{d} entries saved", .{watch.getCount()}) catch "?";
+        var n_buf: [16]u8 = undefined;
+        const n_str = std.fmt.bufPrint(&n_buf, "{d}", .{watch.getCount()}) catch "?";
+        var count_buf: [64]u8 = undefined;
+        const count_str = i18n.tf(&count_buf, .storage_entries_saved, &.{n_str});
         _ = dvui.label(@src(), "{s}", .{count_str}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         });
@@ -74,17 +77,17 @@ pub fn renderStorageTab() void {
         {
             var r = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
             defer r.deinit();
-            if (components.confirmDangerButton(@src(), "Clear Watch History", 0)) {
+            if (components.confirmDangerButton(@src(), i18n.t(.storage_clear_history), 0)) {
                 if (watch.clearAll()) {
-                    state.showToast("Watch history cleared — restore below");
+                    state.showToast(i18n.t(.storage_history_cleared));
                 } else |err| {
-                    state.showToastTyped(if (err == error.NoHistory) "No history to clear" else "Could not clear watch history", .err);
+                    state.showToastTyped(if (err == error.NoHistory) i18n.t(.storage_history_none) else i18n.t(.storage_history_clear_err), .err);
                 }
             }
         }
         // One-level undo: clearAll() snapshots into watch_history_backup.
         if (watch.backup_available) {
-            if (dvui.button(@src(), "Restore last cleared history", .{}, .{
+            if (dvui.button(@src(), i18n.t(.storage_restore_history), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
                 .border = dvui.Rect.all(0),
@@ -93,9 +96,9 @@ pub fn renderStorageTab() void {
                 .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = 0 },
             })) {
                 if (watch.restoreBackup()) {
-                    state.showToast("Watch history restored");
+                    state.showToast(i18n.t(.storage_history_restored));
                 } else |err| {
-                    state.showToastTyped(if (err == error.NoHistory) "No history to restore" else "Could not restore watch history", .err);
+                    state.showToastTyped(if (err == error.NoHistory) i18n.t(.storage_history_no_restore) else i18n.t(.storage_history_restore_err), .err);
                 }
             }
         }
@@ -123,7 +126,7 @@ fn renderDiskUsageSection() void {
     const usage = @import("../../core/storage_usage.zig");
     const upure = @import("../../core/storage_usage_pure.zig");
 
-    settingRow("Disk usage", 52, @src());
+    settingRow(i18n.t(.storage_disk_usage), 52, @src());
 
     // Scan once when the tab is first opened, then only on demand.
     if (!usage.scanned_once.load(.acquire) and !usage.scanning.load(.acquire)) usage.scanAsync();
@@ -137,14 +140,12 @@ fn renderDiskUsageSection() void {
         defer row.deinit();
 
         const busy = usage.scanning.load(.acquire);
-        var total_buf: [48]u8 = undefined;
+        var total_buf: [64]u8 = undefined;
         var size_buf: [32]u8 = undefined;
         const total_str = if (busy)
-            "Measuring…"
+            i18n.t(.storage_measuring)
         else
-            std.fmt.bufPrint(&total_buf, "{s} total", .{
-                upure.formatBytes(usage.total_bytes, &size_buf),
-            }) catch "?";
+            i18n.tf(&total_buf, .storage_total, &.{upure.formatBytes(usage.total_bytes, &size_buf)});
         _ = dvui.label(@src(), "{s}", .{total_str}, .{
             .color_text = @import("../color_compat.zig").wrap(if (busy) theme.colors.warning else theme.colors.text_primary),
             .gravity_y = 0.5,
@@ -154,7 +155,7 @@ fn renderDiskUsageSection() void {
             var sp = dvui.box(@src(), .{}, .{ .expand = .horizontal });
             sp.deinit();
         }
-        if (!busy and dvui.button(@src(), "Rescan", .{}, .{
+        if (!busy and dvui.button(@src(), i18n.t(.storage_rescan), .{}, .{
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
             .border = dvui.Rect.all(0),
@@ -169,9 +170,9 @@ fn renderDiskUsageSection() void {
     const n = usage.count;
     if (n == 0) {
         _ = dvui.label(@src(), "{s}", .{if (usage.scanning.load(.acquire))
-            "Measuring…"
+            i18n.t(.storage_measuring)
         else
-            "Nothing stored yet"}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
+            i18n.t(.storage_nothing_stored)}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
         return;
     }
 
@@ -222,11 +223,11 @@ fn renderDiskUsageSection() void {
         if (upure.isRemovable(e.kind)) {
             if (upure.needsConfirm(e.kind)) {
                 // Expensive to refetch → two-step confirm, same as elsewhere.
-                if (components.confirmDangerButton(@src(), "Remove", @intCast(10 + i))) {
+                if (components.confirmDangerButton(@src(), i18n.t(.storage_remove), @intCast(10 + i))) {
                     _ = usage.removeEntry(i);
-                    state.showToast("Removed — will re-download when next needed");
+                    state.showToast(i18n.t(.storage_removed_toast));
                 }
-            } else if (dvui.button(@src(), "Clear", .{}, .{
+            } else if (dvui.button(@src(), i18n.t(.storage_clear), .{}, .{
                 .id_extra = i,
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
@@ -236,7 +237,7 @@ fn renderDiskUsageSection() void {
                 .gravity_y = 0.5,
             })) {
                 _ = usage.removeEntry(i);
-                state.showToast("Cache cleared");
+                state.showToast(i18n.t(.storage_cache_cleared));
             }
         }
     }
@@ -256,15 +257,15 @@ fn renderDiskUsageSection() void {
 /// core/content_cache.zig; entries are AES/XChaCha-encrypted under a local key.
 fn renderCacheSection() void {
     const content_cache = @import("../../core/content_cache.zig");
-    settingRow("Content Cache", 53, @src());
+    settingRow(i18n.t(.storage_content_cache), 53, @src());
 
     // Enable toggle — persisted like every other config bool.
     {
         const before = state.app.content_cache_enabled;
         components.toggleRow(
             @src(),
-            "Cache content on disk (encrypted)",
-            "Instant search & browse on cold start; refreshes in the background when stale",
+            i18n.t(.storage_cache_toggle),
+            i18n.t(.storage_cache_toggle_desc),
             &state.app.content_cache_enabled,
         );
         if (state.app.content_cache_enabled != before) state.markConfigDirty();
@@ -273,9 +274,11 @@ fn renderCacheSection() void {
     // On-disk size label.
     {
         const bytes = content_cache.sizeBytes();
-        var size_buf: [64]u8 = undefined;
+        var mb_buf: [24]u8 = undefined;
         const mb = @as(f64, @floatFromInt(bytes)) / (1024.0 * 1024.0);
-        const size_str = std.fmt.bufPrint(&size_buf, "{d:.1} MB cached on disk", .{mb}) catch "?";
+        const mb_str = std.fmt.bufPrint(&mb_buf, "{d:.1}", .{mb}) catch "?";
+        var size_buf: [64]u8 = undefined;
+        const size_str = i18n.tf(&size_buf, .storage_cache_size, &.{mb_str});
         _ = dvui.label(@src(), "{s}", .{size_str}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xs },
@@ -287,9 +290,9 @@ fn renderCacheSection() void {
     {
         var r = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
         defer r.deinit();
-        if (components.confirmDangerButton(@src(), "Clear cache", 1)) {
+        if (components.confirmDangerButton(@src(), i18n.t(.storage_clear_cache), 1)) {
             content_cache.clearAll();
-            state.showToast("Content cache cleared");
+            state.showToast(i18n.t(.storage_content_cache_cleared));
         }
     }
 }

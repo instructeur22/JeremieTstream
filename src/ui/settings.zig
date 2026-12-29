@@ -3,6 +3,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const icons = @import("icons");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const theme = @import("theme.zig");
 const components = @import("components.zig");
 const c = @import("../core/c.zig");
@@ -155,7 +156,7 @@ pub fn renderSettingsContent() void {
     // expose mutable defaults for the few milliseconds before that completes:
     // an immediate click could otherwise be overwritten by the disk value.
     if (!state.app.config_loaded.load(.acquire)) {
-        components.emptyState(icons.tvg.lucide.loader, "Loading preferences", "Your saved settings will be ready in a moment");
+        components.emptyState(icons.tvg.lucide.loader, i18n.t(.settings_loading), i18n.t(.settings_loading_hint));
         return;
     }
 
@@ -172,22 +173,22 @@ pub fn renderSettingsContent() void {
 }
 
 /// Settings sections, in nav order (two-pane rail and the phone list).
-pub const NavTab = struct { tab: state.SettingsTab, label: []const u8, icon: []const u8 };
+pub const NavTab = struct { tab: state.SettingsTab, key: i18n.Key, icon: []const u8 };
 pub const nav_tabs = [_]NavTab{
-    .{ .tab = .General, .label = "General", .icon = icons.tvg.lucide.@"sliders-horizontal" },
-    .{ .tab = .Profiles, .label = "Profiles", .icon = icons.tvg.lucide.@"users-round" },
-    .{ .tab = .Playback, .label = "Playback", .icon = icons.tvg.lucide.play },
-    .{ .tab = .Subtitles, .label = "Subtitles", .icon = icons.tvg.lucide.captions },
-    .{ .tab = .Network, .label = "Network", .icon = icons.tvg.lucide.wifi },
-    .{ .tab = .Storage, .label = "Storage", .icon = icons.tvg.lucide.@"hard-drive" },
-    .{ .tab = .Tools, .label = "Tools", .icon = icons.tvg.lucide.wrench },
-    .{ .tab = .WebUi, .label = if (@import("builtin").os.tag == .ios) "Device sync" else "Web UI", .icon = icons.tvg.lucide.globe },
-    .{ .tab = .Scripts, .label = "AI & Scripts", .icon = icons.tvg.lucide.sparkles },
-    .{ .tab = .AI, .label = "AI & Voice", .icon = icons.tvg.lucide.@"message-square-text" },
-    .{ .tab = .LangLearn, .label = "Language", .icon = icons.tvg.lucide.languages },
-    .{ .tab = .FileAssoc, .label = "File Types", .icon = icons.tvg.lucide.@"file-cog" },
-    .{ .tab = .LiveTv, .label = "Live TV", .icon = icons.tvg.lucide.tv },
-    .{ .tab = .About, .label = "About", .icon = icons.tvg.lucide.info },
+    .{ .tab = .General, .key = .settings_tab_general, .icon = icons.tvg.lucide.@"sliders-horizontal" },
+    .{ .tab = .Profiles, .key = .settings_tab_profiles, .icon = icons.tvg.lucide.@"users-round" },
+    .{ .tab = .Playback, .key = .settings_tab_playback, .icon = icons.tvg.lucide.play },
+    .{ .tab = .Subtitles, .key = .settings_tab_subtitles, .icon = icons.tvg.lucide.captions },
+    .{ .tab = .Network, .key = .settings_tab_network, .icon = icons.tvg.lucide.wifi },
+    .{ .tab = .Storage, .key = .settings_tab_storage, .icon = icons.tvg.lucide.@"hard-drive" },
+    .{ .tab = .Tools, .key = .settings_tab_tools, .icon = icons.tvg.lucide.wrench },
+    .{ .tab = .WebUi, .key = if (@import("builtin").os.tag == .ios) .settings_tab_device_sync else .settings_tab_webui, .icon = icons.tvg.lucide.globe },
+    .{ .tab = .Scripts, .key = .settings_tab_scripts, .icon = icons.tvg.lucide.sparkles },
+    .{ .tab = .AI, .key = .settings_tab_ai, .icon = icons.tvg.lucide.@"message-square-text" },
+    .{ .tab = .LangLearn, .key = .settings_tab_language, .icon = icons.tvg.lucide.languages },
+    .{ .tab = .FileAssoc, .key = .settings_tab_file_types, .icon = icons.tvg.lucide.@"file-cog" },
+    .{ .tab = .LiveTv, .key = .nav_live_tv, .icon = icons.tvg.lucide.tv },
+    .{ .tab = .About, .key = .settings_tab_about, .icon = icons.tvg.lucide.info },
 };
 
 /// Desktop-only sections. iOS exposes sync and foreground web access.
@@ -224,7 +225,7 @@ fn renderLeftNav(compact: bool) void {
             .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
         });
         defer sb_wrap.deinit();
-        _ = components.searchInput(@src(), &search_buf, &search_len, "Find…");
+        _ = components.searchInput(@src(), &search_buf, &search_len, i18n.t(.settings_find));
     }
 
     // Keep every category reachable without scrolling the settings themselves.
@@ -236,16 +237,17 @@ fn renderLeftNav(compact: bool) void {
         if (comptime @import("../core/platform_pure.zig").mobile) {
             if (hiddenOnMobile(nt.tab)) continue;
         }
+        const label = i18n.t(nt.key);
         // Filter by search query — also surface the tab if a section/setting
         // inside it would match (cheap heuristic: also match against the tab
         // name itself). Compact rail ignores search (no field shown).
-        if (!compact and !matchesSearch(nt.label) and !sectionMatchesSearch(nt.tab)) continue;
+        if (!compact and !matchesSearch(label) and !sectionMatchesSearch(nt.tab)) continue;
         any_match = true;
-        navTabRow(nt.tab, nt.label, nt.icon, idx, compact);
+        navTabRow(nt.tab, label, nt.icon, idx, compact);
     }
 
     if (!any_match) {
-        _ = dvui.label(@src(), "No matches", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.settings_no_matches)}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
             .padding = .{
                 .x = theme.spacing.md,
@@ -254,7 +256,7 @@ fn renderLeftNav(compact: bool) void {
                 .h = theme.spacing.sm,
             },
         });
-        if (dvui.button(@src(), "Clear search", .{}, .{
+        if (dvui.button(@src(), i18n.t(.settings_clear_search), .{}, .{
             .color_fill = @import("color_compat.zig").wrap(theme.transparent),
             .color_fill_hover = @import("color_compat.zig").wrap(theme.colors.bg_hover),
             .color_text = @import("color_compat.zig").wrap(theme.colors.accent),
@@ -416,7 +418,7 @@ fn renderRightPane(compact: bool) void {
     });
     defer content.deinit();
 
-    if (state.app.settings_tab == .About) bigTitle("About Opal");
+    if (state.app.settings_tab == .About) bigTitle(i18n.t(.settings_about_title));
 
     if (state.app.settings_tab == .General or
         state.app.settings_tab == .Playback or
@@ -457,7 +459,7 @@ fn renderRightPane(compact: bool) void {
             var sp = dvui.box(@src(), .{}, .{ .expand = .horizontal });
             sp.deinit();
         }
-        _ = dvui.label(@src(), "Changes saved automatically.", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.settings_autosave)}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
             .gravity_y = 0.5,
         });
@@ -576,7 +578,7 @@ pub fn openExternal(url: []const u8) void {
     _ = child.wait() catch {}; // `open` returns immediately after handing off
 }
 
-pub fn sectionHeader(comptime title: []const u8, comptime subtitle: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
+pub fn sectionHeader(title: []const u8, subtitle: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
     sectionheader_seq +%= 1;
     var wrap = dvui.box(src, .{ .dir = .vertical }, .{
         .id_extra = id_extra,
@@ -629,8 +631,8 @@ pub fn sectionHeader(comptime title: []const u8, comptime subtitle: []const u8, 
 /// Inline single-line label used above a control row.  Color is
 /// `text_secondary`.  Spacing: small top / bottom rhythm so adjacent
 /// rows don't crowd.
-pub fn settingRow(comptime label_text_str: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
-    _ = dvui.label(src, label_text_str, .{}, .{
+pub fn settingRow(label_text_str: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
+    dvui.labelNoFmt(src, label_text_str, .{}, .{
         .id_extra = id_extra,
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },

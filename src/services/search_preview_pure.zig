@@ -72,6 +72,10 @@ fn validImagePath(path: []const u8) bool {
 /// An official YouTube Trailer is preferred to an official Teaser. Other sites,
 /// arbitrary URLs, featurettes, and unofficial uploads are never playable here.
 pub fn parse(allocator: std.mem.Allocator, body: []const u8) !Metadata {
+    return parseWithLang(allocator, body, "en");
+}
+
+pub fn parseWithLang(allocator: std.mem.Allocator, body: []const u8, preferred_lang: []const u8) !Metadata {
     if (body.len > 256 * 1024) return error.Oversized;
     var doc = try std.json.parseFromSlice(std.json.Value, allocator, body, .{ .max_value_len = 256 * 1024 });
     defer doc.deinit();
@@ -98,8 +102,15 @@ pub fn parse(allocator: std.mem.Allocator, body: []const u8) !Metadata {
         const key = string(row, "key");
         if (!validVideoKey(key)) continue;
         const ty = string(row, "type");
-        const rank: u8 = if (std.mem.eql(u8, ty, "Trailer")) 0 else if (std.mem.eql(u8, ty, "Teaser")) 2 else continue;
-        const score = rank + @as(u8, if (std.mem.eql(u8, string(row, "iso_639_1"), "en")) 0 else 1);
+        const rank: u8 = if (std.mem.eql(u8, ty, "Trailer")) 0 else if (std.mem.eql(u8, ty, "Teaser")) 4 else continue;
+        const iso = string(row, "iso_639_1");
+        const lang_penalty: u8 = if (preferred_lang.len > 0 and std.ascii.eqlIgnoreCase(iso, preferred_lang))
+            0
+        else if (std.mem.eql(u8, iso, "en"))
+            1
+        else
+            2;
+        const score = rank + lang_penalty;
         if (best == null or score < best_rank or (score == best_rank and std.mem.order(u8, key, string(best.?, "key")) == .lt)) {
             best = row;
             best_rank = score;
@@ -186,7 +197,11 @@ test "keyless preview takes only a well-formed YouTube trailer and https artwork
 }
 
 pub fn parseForId(allocator: std.mem.Allocator, body: []const u8, expected_id: i32) !Metadata {
-    const meta = try parse(allocator, body);
+    return parseForIdWithLang(allocator, body, expected_id, "en");
+}
+
+pub fn parseForIdWithLang(allocator: std.mem.Allocator, body: []const u8, expected_id: i32, preferred_lang: []const u8) !Metadata {
+    const meta = try parseWithLang(allocator, body, preferred_lang);
     if (expected_id <= 0 or meta.catalog_id != expected_id) return error.InvalidResponse;
     return meta;
 }
@@ -241,4 +256,16 @@ test "preview missing official video preserves real artwork and rejects path inj
     try std.testing.expectEqual(@as(usize, 0), b.trailer_url_len);
     try std.testing.expectError(error.InvalidResponse, parse(std.testing.allocator, "{\"status_message\":\"bad key\"}"));
     try std.testing.expectError(error.InvalidResponse, parseForId(std.testing.allocator, "{\"id\":2,\"videos\":{\"results\":[]}}", 1));
+}
+
+test "preview prefers requested language trailer with English fallback" {
+    const body =
+        \\{"id":7,"videos":{"results":[
+        \\{"site":"YouTube","official":true,"type":"Trailer","iso_639_1":"en","name":"EN Trailer","key":"aaaaaaaaaaa"},
+        \\{"site":"YouTube","official":true,"type":"Trailer","iso_639_1":"fr","name":"VF Trailer","key":"bbbbbbbbbbb"}]}}
+    ;
+    const fr = try parseForIdWithLang(std.testing.allocator, body, 7, "fr");
+    try std.testing.expectEqualStrings("https://www.youtube.com/watch?v=bbbbbbbbbbb", fr.trailer_url[0..fr.trailer_url_len]);
+    const en = try parseForIdWithLang(std.testing.allocator, body, 7, "en");
+    try std.testing.expectEqualStrings("https://www.youtube.com/watch?v=aaaaaaaaaaa", en.trailer_url[0..en.trailer_url_len]);
 }

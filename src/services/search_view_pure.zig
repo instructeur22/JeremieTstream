@@ -1,5 +1,6 @@
 //! In-memory Search facets and deterministic view ordering. No provider settings.
 const std = @import("std");
+const fr_release = @import("fr_release_pure.zig");
 pub const ContentKind = enum { all, video, movies, shows, anime, comics, books, music, podcasts, radio, live_tv, visual_novels };
 pub const Availability = enum { all, playable, torrents, library };
 pub const Sort = enum { relevance, quality, seeds, size, peers, health };
@@ -35,6 +36,7 @@ pub const Filters = struct {
     min_size_bytes: u64 = 0,
     max_size_bytes: u64 = 0,
     provider: ?Provider = null,
+    audio_filter: fr_release.Filter = .all,
 };
 pub const Item = struct {
     kind: ContentKind = .video,
@@ -49,6 +51,7 @@ pub const Item = struct {
     size_bytes: u64 = 0,
     score: u32 = 9999,
     key: u64 = 0,
+    audio_lang: fr_release.AudioTag = .none,
 };
 pub fn localKind(path: []const u8, typed_kind: []const u8) ContentKind {
     const extension = std.fs.path.extension(path);
@@ -112,10 +115,11 @@ pub fn matches(item: Item, filters: Filters) bool {
     if ((filters.min_size_bytes != 0 or filters.max_size_bytes != 0) and item.size_bytes == 0) return false;
     if (item.size_bytes < filters.min_size_bytes) return false;
     if (filters.max_size_bytes != 0 and item.size_bytes > filters.max_size_bytes) return false;
+    if (!fr_release.matchesFilter(item.audio_lang, filters.audio_filter)) return false;
     return true;
 }
 pub fn activeCount(filters: Filters) usize {
-    return @as(usize, @intFromBool(filters.content != .all)) + @intFromBool(filters.availability != .all) + @intFromBool(filters.min_quality != 0) + @intFromBool(filters.min_seeds != 0) + @intFromBool(filters.min_size_bytes != 0 or filters.max_size_bytes != 0) + @intFromBool(filters.provider != null);
+    return @as(usize, @intFromBool(filters.content != .all)) + @intFromBool(filters.availability != .all) + @intFromBool(filters.min_quality != 0) + @intFromBool(filters.min_seeds != 0) + @intFromBool(filters.min_size_bytes != 0 or filters.max_size_bytes != 0) + @intFromBool(filters.provider != null) + @intFromBool(filters.audio_filter != .all);
 }
 pub fn lessThan(sort: Sort, a: Item, b: Item) bool {
     const comparison: std.math.Order = switch (sort) {

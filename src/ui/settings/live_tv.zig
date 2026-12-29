@@ -3,6 +3,7 @@ const dvui = @import("dvui");
 const components = @import("../components.zig");
 const logs = @import("../../core/logs.zig");
 const state = @import("../../core/state.zig");
+const i18n = @import("../../core/i18n.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
 const sectionHeader = settings.sectionHeader;
@@ -27,7 +28,7 @@ pub fn renderLiveTvTab() void {
     const source_config = @import("../../core/source_config.zig");
 
     // ── Catalog header: total channels + manual refresh ──
-    sectionHeader("Channels", "Live TV pulled from public IPTV directories", 10, @src());
+    sectionHeader(i18n.t(.livetv_channels_title), i18n.t(.livetv_channels_desc), 10, @src());
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -35,8 +36,10 @@ pub fn renderLiveTvTab() void {
         });
         defer row.deinit();
 
-        var count_buf: [64]u8 = undefined;
-        const count_str = std.fmt.bufPrint(&count_buf, "{d} channels in your catalog", .{iptv.catalogTotal()}) catch "channels";
+        var num_buf: [16]u8 = undefined;
+        const num_str = std.fmt.bufPrint(&num_buf, "{d}", .{iptv.catalogTotal()}) catch "?";
+        var count_buf: [96]u8 = undefined;
+        const count_str = i18n.tf(&count_buf, .livetv_channels_count, &.{num_str});
         _ = dvui.label(@src(), "{s}", .{count_str}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .gravity_y = 0.5,
@@ -46,14 +49,14 @@ pub fn renderLiveTvTab() void {
             sp.deinit();
         }
         if (iptv.isIngesting()) {
-            _ = dvui.label(@src(), "Updating…", .{}, .{
+            _ = dvui.label(@src(), "{s}", .{i18n.t(.livetv_updating)}, .{
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.warning),
                 .gravity_y = 0.5,
                 .margin = .{ .x = 0, .y = 0, .w = theme.spacing.sm, .h = 0 },
             });
             components.pollRefresh(100_000);
         }
-        if (dvui.button(@src(), "Refresh now", .{}, .{
+        if (dvui.button(@src(), i18n.t(.livetv_refresh_now), .{}, .{
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
             .border = dvui.Rect.all(0),
@@ -62,23 +65,42 @@ pub fn renderLiveTvTab() void {
             .gravity_y = 0.5,
         })) {
             iptv.refreshAllSources(true);
-            state.showToast("Refreshing Live TV channels…");
+            state.showToast(i18n.t(.livetv_refreshing_toast));
         }
     }
 
     const previews_before = state.app.channel_previews;
-    components.toggleRow(@src(), "Channel previews", "Show an occasional still from visible channels. Updates less often on battery.", &state.app.channel_previews);
+    components.toggleRow(@src(), i18n.t(.livetv_previews), i18n.t(.livetv_previews_desc), &state.app.channel_previews);
     if (previews_before != state.app.channel_previews) state.markConfigDirty();
 
     // Hard product invariant — surfaced, never a toggle.
-    _ = dvui.label(@src(), "Adult channels are always filtered out.", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.livetv_adult_invariant)}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = 0 },
     });
 
-    // ── Curated sources ──
-    sectionHeader("Sources", "Toggle a directory on to install and ingest its channels", 20, @src());
+    // ── Curated sources ── (surface French open IPTV first when UI is French)
+    sectionHeader(i18n.t(.livetv_sources_title), i18n.t(.livetv_sources_desc), 20, @src());
+    if (i18n.isFrench()) {
+        components.bodyText(@src(), i18n.t(.livetv_fr_sources_hint), theme.colors.text_secondary);
+    }
+    var src_order: [sources.SOURCES.len]usize = undefined;
+    var src_n: usize = 0;
+    if (i18n.isFrench()) {
+        for (sources.SOURCES, 0..) |s, i| {
+            if (std.mem.eql(u8, s.id, "paratv-fr")) {
+                src_order[src_n] = i;
+                src_n += 1;
+            }
+        }
+    }
     for (sources.SOURCES, 0..) |s, i| {
+        if (i18n.isFrench() and std.mem.eql(u8, s.id, "paratv-fr")) continue;
+        src_order[src_n] = i;
+        src_n += 1;
+    }
+    for (src_order[0..src_n]) |i| {
+        const s = sources.SOURCES[i];
         if (std.mem.eql(u8, s.id, sources.CUSTOM_ID)) continue; // custom handled below
         const id_base = 200 + i * 10;
         const installed = source_config.has(s.id);
@@ -95,10 +117,14 @@ pub fn renderLiveTvTab() void {
             var col = dvui.box(@src(), .{ .dir = .vertical }, .{ .id_extra = id_base + 1, .gravity_y = 0.5 });
             defer col.deinit();
 
+            var title_line = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = id_base + 6 });
             _ = dvui.label(@src(), "{s}", .{s.name}, .{
                 .id_extra = id_base + 2,
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
+                .gravity_y = 0.5,
             });
+            if (std.mem.eql(u8, s.id, "paratv-fr")) components.statusPill("FR", .info);
+            title_line.deinit();
 
             var cbuf: [40]u8 = undefined;
             const chan_txt: []const u8 = if (installed)
@@ -131,7 +157,7 @@ pub fn renderLiveTvTab() void {
         }
 
         // Right: install toggle. Accent fill = installed; neutral = off.
-        if (dvui.button(@src(), if (installed) "On" else "Off", .{}, .{
+        if (dvui.button(@src(), if (installed) i18n.t(.livetv_on) else i18n.t(.livetv_off), .{}, .{
             .id_extra = id_base + 5,
             .color_fill = @import("../color_compat.zig").wrap(if (installed) theme.colors.accent else theme.colors.bg_elevated),
             .color_text = @import("../color_compat.zig").wrap(if (installed) theme.colors.text_on_accent else theme.colors.text_secondary),
@@ -142,14 +168,14 @@ pub fn renderLiveTvTab() void {
         })) {
             if (installed) {
                 iptv.uninstallSource(s.id);
-                state.showToast("Removed a Live TV source");
+                state.showToast(i18n.t(.livetv_removed_toast));
             } else {
                 iptv.installSource(s.id);
                 if (source_config.has(s.id)) {
-                    state.showToast("Live TV source enabled · ingesting channels");
+                    state.showToast(i18n.t(.livetv_enabled_toast));
                     logs.pushLog("info", "iptv", "Live TV source configured; fetching public playlist via HTTPS", false);
                 } else {
-                    state.showToastTyped("Could not install Live TV source · see Logs", .err);
+                    state.showToastTyped(i18n.t(.livetv_install_err), .err);
                     logs.pushLog("error", "iptv", "Live TV source configuration write failed", true);
                 }
             }
@@ -157,7 +183,7 @@ pub fn renderLiveTvTab() void {
     }
 
     // ── Custom playlist ──
-    sectionHeader("Custom playlists", "Add and manage up to eight M3U / M3U8 sources", 30, @src());
+    sectionHeader(i18n.t(.livetv_custom_title), i18n.t(.livetv_custom_desc), 30, @src());
     {
         var custom_id_buf: [32]u8 = undefined;
         for (0..iptv.MAX_CUSTOM_SOURCES) |slot| {
@@ -171,7 +197,7 @@ pub fn renderLiveTvTab() void {
                 .expand = .horizontal,
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             });
-            if (components.actionButton(@src(), "Edit", .secondary, 440 + slot)) {
+            if (components.actionButton(@src(), i18n.t(.livetv_edit), .secondary, 440 + slot)) {
                 @memset(&livetv_name_buf, 0);
                 @memset(&livetv_url_buf, 0);
                 @memcpy(livetv_name_buf[0..@min(saved_name.len, livetv_name_buf.len - 1)], saved_name[0..@min(saved_name.len, livetv_name_buf.len - 1)]);
@@ -180,7 +206,7 @@ pub fn renderLiveTvTab() void {
                 livetv_edit_slot = slot;
                 livetv_migrate_legacy = false;
             }
-            if (components.actionButton(@src(), "Remove", .danger, 460 + slot)) {
+            if (components.actionButton(@src(), i18n.t(.livetv_remove), .danger, 460 + slot)) {
                 _ = iptv.removeCustomSource(slot);
                 if (livetv_edit_slot == slot) livetv_edit_slot = null;
                 state.showToast("Removed custom playlist");
@@ -201,7 +227,7 @@ pub fn renderLiveTvTab() void {
             livetv_url_prefilled = true;
         }
 
-        var name_entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &livetv_name_buf }, .placeholder = "Playlist name" }, .{
+        var name_entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &livetv_name_buf }, .placeholder = i18n.t(.livetv_playlist_name) }, .{
             .id_extra = 299,
             .expand = .horizontal,
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
@@ -229,7 +255,7 @@ pub fn renderLiveTvTab() void {
             if (!livetv_url_prefilled) livetv_adult = false;
         }
         // Themed on/off row (a bare dvui.checkbox paints dvui's palette).
-        components.toggleRow(@src(), "Adult (18+) playlist", "Hidden unless the NSFW filter is off", &livetv_adult);
+        components.toggleRow(@src(), i18n.t(.livetv_adult_toggle), i18n.t(.livetv_adult_toggle_desc), &livetv_adult);
 
         var btn_row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .id_extra = 301,
@@ -238,7 +264,7 @@ pub fn renderLiveTvTab() void {
         });
         defer btn_row.deinit();
 
-        if (dvui.button(@src(), if (livetv_edit_slot != null) "Save changes" else "Add playlist", .{}, .{
+        if (dvui.button(@src(), if (livetv_edit_slot != null) i18n.t(.livetv_save_changes) else i18n.t(.livetv_add_playlist), .{}, .{
             .id_extra = 302,
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),

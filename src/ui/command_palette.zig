@@ -2,6 +2,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const icons = @import("icons");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const router = @import("../core/router.zig");
 const theme = @import("theme.zig");
 const components = @import("components.zig");
@@ -20,7 +21,7 @@ pub fn boundsForTest() struct { dialog: dvui.Rect.Physical, hint: dvui.Rect.Phys
 }
 
 const Command = struct {
-    label: []const u8,
+    label_key: i18n.Key,
     icon: []const u8,
     keywords: []const u8 = "",
     tab: ?state.DrawerTab = null,
@@ -39,35 +40,35 @@ fn actShortcuts() void {
 fn commands() []const Command {
     const C = struct {
         const list = [_]Command{
-            .{ .label = "Home", .icon = icons.tvg.lucide.house, .route = .home },
-            .{ .label = "Agents", .icon = icons.tvg.lucide.bot, .route = .agents },
-            .{ .label = "All content", .keywords = "search", .icon = icons.tvg.lucide.search, .tab = .Search },
-            .{ .label = "Watching", .icon = icons.tvg.lucide.tv, .route = .watching },
-            .{ .label = "Movies & TV", .keywords = "tmdb films television", .icon = icons.tvg.lucide.film, .tab = .TMDB },
-            .{ .label = "YouTube", .icon = icons.tvg.lucide.play, .tab = .YouTube },
-            .{ .label = "Anime", .icon = icons.tvg.lucide.zap, .tab = .Anime },
-            .{ .label = "Asian Drama", .icon = icons.tvg.lucide.clapperboard, .tab = .Drama },
-            .{ .label = "Live TV", .keywords = "iptv", .icon = icons.tvg.lucide.tv, .tab = .Iptv },
-            .{ .label = "Podcasts", .icon = icons.tvg.lucide.mic, .tab = .Podcasts },
-            .{ .label = "Radio", .icon = icons.tvg.lucide.radio, .tab = .Radio },
-            .{ .label = "Music", .icon = icons.tvg.lucide.music, .tab = .Music },
-            .{ .label = "Comics", .icon = icons.tvg.lucide.image, .tab = .Comics },
-            .{ .label = "Novels", .icon = icons.tvg.lucide.book, .tab = .Novels },
-            .{ .label = "Visual Novels", .keywords = "vndb", .icon = icons.tvg.lucide.book, .tab = .Vndb },
-            .{ .label = "RSS", .icon = icons.tvg.lucide.rss, .tab = .RSS },
-            .{ .label = "Browser", .icon = icons.tvg.lucide.globe, .tab = .Web },
-            .{ .label = "Wallpapers", .icon = icons.tvg.lucide.image, .tab = .Wallpapers },
-            .{ .label = "Connect", .icon = icons.tvg.lucide.plug, .route = .connect },
-            .{ .label = "Downloads", .icon = icons.tvg.lucide.download, .tab = .Downloads },
-            .{ .label = "Queue", .icon = icons.tvg.lucide.list, .tab = .Queue },
-            .{ .label = "History", .icon = icons.tvg.lucide.clock, .tab = .History },
-            .{ .label = "Jellyfin", .icon = icons.tvg.lucide.server, .tab = .Jellyfin },
-            .{ .label = "AI", .icon = icons.tvg.lucide.brain, .tab = .AI },
-            .{ .label = "Plugins", .icon = icons.tvg.lucide.package, .tab = .Plugins },
-            .{ .label = "Settings", .icon = icons.tvg.lucide.settings, .tab = .Settings },
-            .{ .label = "System and logs", .icon = icons.tvg.lucide.terminal, .tab = .Logs },
-            .{ .label = "Cycle theme", .icon = icons.tvg.lucide.palette, .action = actToggleTheme },
-            .{ .label = "Keyboard shortcuts", .icon = icons.tvg.lucide.info, .action = actShortcuts },
+            .{ .label_key = .nav_home, .keywords = "home accueil", .icon = icons.tvg.lucide.house, .route = .home },
+            .{ .label_key = .palette_cmd_agents, .keywords = "agents", .icon = icons.tvg.lucide.bot, .route = .agents },
+            .{ .label_key = .palette_cmd_all_content, .keywords = "search recherche tout", .icon = icons.tvg.lucide.search, .tab = .Search },
+            .{ .label_key = .nav_watching, .keywords = "watching lecture cours", .icon = icons.tvg.lucide.tv, .route = .watching },
+            .{ .label_key = .nav_movies_tv, .keywords = "tmdb films series television movies", .icon = icons.tvg.lucide.film, .tab = .TMDB },
+            .{ .label_key = .palette_cmd_youtube, .keywords = "youtube", .icon = icons.tvg.lucide.play, .tab = .YouTube },
+            .{ .label_key = .nav_anime, .keywords = "anime animes", .icon = icons.tvg.lucide.zap, .tab = .Anime },
+            .{ .label_key = .palette_cmd_asian_drama, .keywords = "drama dramas", .icon = icons.tvg.lucide.clapperboard, .tab = .Drama },
+            .{ .label_key = .nav_live_tv, .keywords = "iptv tv direct live", .icon = icons.tvg.lucide.tv, .tab = .Iptv },
+            .{ .label_key = .nav_podcasts, .keywords = "podcasts", .icon = icons.tvg.lucide.mic, .tab = .Podcasts },
+            .{ .label_key = .nav_radio, .keywords = "radio", .icon = icons.tvg.lucide.radio, .tab = .Radio },
+            .{ .label_key = .nav_music, .keywords = "music musique", .icon = icons.tvg.lucide.music, .tab = .Music },
+            .{ .label_key = .nav_comics, .keywords = "comics bd manga bandes", .icon = icons.tvg.lucide.image, .tab = .Comics },
+            .{ .label_key = .nav_novels, .keywords = "novels romans", .icon = icons.tvg.lucide.book, .tab = .Novels },
+            .{ .label_key = .nav_visual_novels, .keywords = "vndb visual novels", .icon = icons.tvg.lucide.book, .tab = .Vndb },
+            .{ .label_key = .palette_cmd_rss, .keywords = "rss flux feeds", .icon = icons.tvg.lucide.rss, .tab = .RSS },
+            .{ .label_key = .nav_browser, .keywords = "browser navigateur web", .icon = icons.tvg.lucide.globe, .tab = .Web },
+            .{ .label_key = .nav_wallpapers, .keywords = "wallpapers fonds ecran", .icon = icons.tvg.lucide.image, .tab = .Wallpapers },
+            .{ .label_key = .palette_cmd_connect, .keywords = "connect connexions plex jellyfin", .icon = icons.tvg.lucide.plug, .route = .connect },
+            .{ .label_key = .nav_downloads, .keywords = "downloads telechargements", .icon = icons.tvg.lucide.download, .tab = .Downloads },
+            .{ .label_key = .nav_queue, .keywords = "queue file attente", .icon = icons.tvg.lucide.list, .tab = .Queue },
+            .{ .label_key = .nav_history, .keywords = "history historique", .icon = icons.tvg.lucide.clock, .tab = .History },
+            .{ .label_key = .palette_cmd_jellyfin, .keywords = "jellyfin serveur server", .icon = icons.tvg.lucide.server, .tab = .Jellyfin },
+            .{ .label_key = .nav_ai, .keywords = "ai ia", .icon = icons.tvg.lucide.brain, .tab = .AI },
+            .{ .label_key = .nav_plugins, .keywords = "plugins extensions sources", .icon = icons.tvg.lucide.package, .tab = .Plugins },
+            .{ .label_key = .nav_settings, .keywords = "settings parametres config", .icon = icons.tvg.lucide.settings, .tab = .Settings },
+            .{ .label_key = .palette_cmd_system_logs, .keywords = "logs journaux systeme system", .icon = icons.tvg.lucide.terminal, .tab = .Logs },
+            .{ .label_key = .header_cycle_theme, .keywords = "theme", .icon = icons.tvg.lucide.palette, .action = actToggleTheme },
+            .{ .label_key = .header_shortcuts, .keywords = "shortcuts raccourcis clavier", .icon = icons.tvg.lucide.info, .action = actShortcuts },
         };
     };
     return &C.list;
@@ -140,16 +141,16 @@ pub fn render() void {
         defer heading.deinit();
         var words = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal });
         var title_data: dvui.WidgetData = undefined;
-        _ = dvui.label(@src(), "Search Opal", .{}, .{ .data_out = &title_data, .color_text = colors.wrap(theme.colors.text_primary) });
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.palette_title)}, .{ .data_out = &title_data, .color_text = colors.wrap(theme.colors.text_primary) });
         if (@import("builtin").is_test) title_rect = title_data.borderRectScale().r;
         var hint_data: dvui.WidgetData = undefined;
         const hint_font = dvui.themeGet().font_body.withSize(theme.font_size.small);
-        const full_hint = "Arrow keys to move · Enter to open · Esc to close";
+        const full_hint = i18n.t(.palette_hint_full);
         const available = words.data().contentRect().w;
         const hint: []const u8 = if (hint_font.textSizeEx(full_hint, .{}).w + theme.spacing.sm <= available)
             full_hint
         else
-            "Arrows · Enter · Esc";
+            i18n.t(.palette_hint_short);
         _ = dvui.label(@src(), "{s}", .{hint}, .{
             .data_out = &hint_data,
             .color_text = colors.wrap(theme.colors.text_secondary),
@@ -157,7 +158,7 @@ pub fn render() void {
         });
         if (@import("builtin").is_test) hint_rect = hint_data.borderRectScale().r;
         words.deinit();
-        if (components.iconButton(@src(), icons.tvg.lucide.x, "Close command palette (Esc)", false)) {
+        if (components.iconButton(@src(), icons.tvg.lucide.x, i18n.t(.palette_close), false)) {
             close();
             return;
         }
@@ -173,7 +174,7 @@ pub fn render() void {
             event.handled = true;
         }
     }
-    var entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &PaletteState.query_buf }, .placeholder = "Search content, pages, and actions…" }, .{
+    var entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &PaletteState.query_buf }, .placeholder = i18n.t(.palette_placeholder) }, .{
         .expand = .horizontal,
         .min_size_content = .{ .w = 0, .h = 24 },
         .padding = dvui.Rect.all(theme.spacing.sm),
@@ -195,7 +196,8 @@ pub fn render() void {
     var filtered: [commands().len]usize = undefined;
     var count: usize = 0;
     for (commands(), 0..) |cmd, i| {
-        if (matches(cmd.label, query) or (cmd.keywords.len > 0 and matches(cmd.keywords, query))) {
+        const lbl = i18n.t(cmd.label_key);
+        if (matches(lbl, query) or (cmd.keywords.len > 0 and matches(cmd.keywords, query))) {
             filtered[count] = i;
             count += 1;
         }
@@ -218,14 +220,14 @@ pub fn render() void {
         for (filtered[0..count], 0..) |index, position| {
             const cmd = commands()[index];
             const selected = position == PaletteState.selected;
-            if (components.selectableListItem(@src(), index, cmd.icon, cmd.label, "", .{ .selected = selected, .reveal = selected and step != 0 })) {
+            if (components.selectableListItem(@src(), index, cmd.icon, i18n.t(cmd.label_key), "", .{ .selected = selected, .reveal = selected and step != 0 })) {
                 runCommand(cmd);
                 return;
             }
         }
         if (query.len > 0) {
             var label_buf: [176]u8 = undefined;
-            const label = std.fmt.bufPrint(&label_buf, "Search all content for “{s}”", .{query}) catch "Search all content";
+            const label = i18n.tf(&label_buf, .palette_search_for, &.{query});
             const selected = PaletteState.selected == count;
             if (components.selectableListItem(@src(), commands().len, icons.tvg.lucide.search, label, "", .{ .selected = selected, .reveal = selected and step != 0 })) searchContent(query);
         }
