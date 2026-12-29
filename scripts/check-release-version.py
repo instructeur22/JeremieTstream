@@ -6,7 +6,9 @@ import sys
 
 
 def check(tag, version):
-    return bool(re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:[+-][0-9A-Za-z.-]+)?', tag)) and tag == 'v' + version
+    if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:[+-][0-9A-Za-z.-]+)?', tag):
+        return False
+    return tag == 'v' + version or bool(re.fullmatch(r'v' + re.escape(version) + r'-jt[0-9]+', tag))
 
 
 if __name__ == '__main__':

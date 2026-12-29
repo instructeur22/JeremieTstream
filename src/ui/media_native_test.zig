@@ -234,8 +234,10 @@ fn setup() !void {
         field(&p.source_url, &p.source_url_len, magnet);
         const titlebar = @import("titlebar.zig");
         var title: [300]u8 = undefined;
-        try std.testing.expectEqualStrings("The Man With The Bag - Opal", titlebar.windowTitle(&title, p, false));
-        try std.testing.expectEqualStrings("Opal", titlebar.windowTitle(&title, p, true));
+        const brand_name = @import("../core/brand.zig").name;
+        var expected_title: [128]u8 = undefined;
+        try std.testing.expectEqualStrings(try std.fmt.bufPrint(&expected_title, "The Man With The Bag - {s}", .{brand_name}), titlebar.windowTitle(&title, p, false));
+        try std.testing.expectEqualStrings(brand_name, titlebar.windowTitle(&title, p, true));
     }
     if (mode == .podcast_missing or mode == .podcast_retry) {
         p.playback_origin = .podcast;

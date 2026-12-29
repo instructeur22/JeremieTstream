@@ -23,6 +23,12 @@ pub fn t(key: Key) []const u8 {
     return pure.resolved[current.load(.acquire)][@backingInt(key)];
 }
 
+/// English fallback label for a key (locales[0] is always English).
+/// Used so command-palette search accepts English names in every UI language.
+pub fn tEn(key: Key) []const u8 {
+    return pure.resolved[0][@backingInt(key)];
+}
+
 /// Format a translated template (`{0}`, `{1}`, ...) into `buf`.
 pub fn tf(buf: []u8, key: Key, args: []const []const u8) []const u8 {
     return pure.format(buf, t(key), args);

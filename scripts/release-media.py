@@ -10,16 +10,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 def load(tag, root=ROOT):
-    if not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
-        raise ValueError('expected a stable release tag, vX.Y.Z')
-    manifest = root / 'docs' / 'releases' / tag / 'media.json'
+    if not re.fullmatch(r'v\d+\.\d+\.\d+(?:-jt\d+)?', tag):
+        raise ValueError('expected a stable release tag, vX.Y.Z (or fork tag vX.Y.Z-jtN)')
+    base_tag = re.sub(r'-jt\d+$', '', tag)
+    manifest = root / 'docs' / 'releases' / base_tag / 'media.json'
     data = json.loads(manifest.read_text())
-    if data.get('tag') != tag or not data.get('items'):
+    if data.get('tag') != base_tag or not data.get('items'):
         raise ValueError('release visuals must match the tag and include at least one highlight')
     for item in data['items']:
         path = item.get('path', '')
         asset = (root / path).resolve()
-        if not asset.is_relative_to(root.resolve()) or not path.startswith(f'assets/releases/{tag}/'):
+        if not asset.is_relative_to(root.resolve()) or not path.startswith(f'assets/releases/{base_tag}/'):
             raise ValueError('visual must live in this release’s assets directory')
         if not item.get('alt', '').strip() or not item.get('caption', '').strip():
             raise ValueError('each visual needs descriptive alt text and a caption')

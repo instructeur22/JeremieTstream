@@ -828,7 +828,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
             .color_fill_press = .{ .color = theme.colors.bg_elevated },
             .color_text = .{ .color = theme.colors.success },
             .padding = dvui.Rect.all(if (phone) 13 else 4),
-            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
             .margin = .{},
             .gravity_y = 0.5,
         })) {
@@ -853,7 +853,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
             .color_fill_press = .{ .color = theme.colors.bg_elevated },
             .color_text = .{ .color = theme.colors.success },
             .padding = dvui.Rect.all(if (phone) 13 else 4),
-            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
             .margin = .{},
             .gravity_y = 0.5,
         })) {
@@ -904,7 +904,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
             .color_fill_press = .{ .color = theme.colors.bg_elevated },
             .color_text = .{ .color = pcol },
             .padding = dvui.Rect.all(if (phone) 13 else 4),
-            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
             .margin = .{},
             .gravity_y = 0.5,
         })) {
@@ -928,7 +928,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
             .color_fill_press = .{ .color = theme.colors.bg_elevated },
             .color_text = .{ .color = theme.colors.accent },
             .padding = dvui.Rect.all(if (phone) 13 else 4),
-            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
             .margin = .{},
             .gravity_y = 0.5,
         })) _ = recheckTorrent(r.torrent_id);
@@ -945,7 +945,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
                 .color_fill_press = .{ .color = theme.colors.bg_elevated },
                 .color_text = .{ .color = theme.colors.accent },
                 .padding = dvui.Rect.all(if (phone) 13 else 4),
-                .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+                .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
                 .margin = .{},
                 .gravity_y = 0.5,
             })) {
@@ -964,7 +964,7 @@ fn renderRow(r: *const tp.Row, i: usize, row_index: usize) bool {
             .color_fill_press = .{ .color = theme.colors.bg_elevated },
             .color_text = .{ .color = theme.colors.text_tertiary },
             .padding = dvui.Rect.all(if (phone) 13 else 4),
-            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else .{},
+            .min_size_content = if (phone) .{ .w = 18, .h = 18 } else null,
             .margin = .{},
             .gravity_y = 0.5,
         })) {

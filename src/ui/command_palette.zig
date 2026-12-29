@@ -197,7 +197,8 @@ pub fn render() void {
     var count: usize = 0;
     for (commands(), 0..) |cmd, i| {
         const lbl = i18n.t(cmd.label_key);
-        if (matches(lbl, query) or (cmd.keywords.len > 0 and matches(cmd.keywords, query))) {
+        const lbl_en = i18n.tEn(cmd.label_key);
+        if (matches(lbl, query) or matches(lbl_en, query) or (cmd.keywords.len > 0 and matches(cmd.keywords, query))) {
             filtered[count] = i;
             count += 1;
         }
