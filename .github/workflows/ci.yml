@@ -56,9 +56,9 @@ jobs:
         with:
           # The action installs under RUNNER_TEMP; the test step exports its
           # actual native prefix for build.zig's headers, libraries and PATH.
-          msystem: MINGW64
+          msystem: UCRT64
           path-type: inherit
-          install: mingw-w64-x86_64-sqlite3
+          install: mingw-w64-ucrt-x86_64-sqlite3
       - name: zig build test
         if: runner.os != 'Windows'
         timeout-minutes: 25
@@ -76,7 +76,7 @@ jobs:
         timeout-minutes: 25
         shell: msys2 {0}
         run: |
-          export MINGW_PREFIX="$(cygpath -m /mingw64)"
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           test -f "$MINGW_PREFIX/lib/libsqlite3.dll.a"
           zig build test --test-timeout 2m --summary all
       - name: zig build test-agentic (Windows)
@@ -84,7 +84,7 @@ jobs:
         timeout-minutes: 15
         shell: msys2 {0}
         run: |
-          export MINGW_PREFIX="$(cygpath -m /mingw64)"
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           zig build test-agentic --test-timeout 2m --summary all
 
   # The opal-mcp bridge is std-only, so this needs no native libraries. It
@@ -381,46 +381,44 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          # zig's windows-gnu build and MINGW64 share MSVCRT; UCRT64 mpv
-          # cannot be substituted. Build libmpv from pinned source below.
-          msystem: MINGW64
+          # Zig 0.17's x86_64-windows-gnu links UCRT (api-ms-win-crt-*), which
+          # matches MSYS2 UCRT64; MINGW64 was deprecated and stripped of boost/
+          # ffmpeg/libtorrent/mpv. All native deps (incl. mpv & libtorrent) ship
+          # directly in UCRT64.
+          msystem: UCRT64
           path-type: inherit
           update: true
           install: >-
             git
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-libwebp
-            mingw-w64-x86_64-ffmpeg
-            mingw-w64-x86_64-libass
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-python
-            mingw-w64-x86_64-sqlite3
-            mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libwebp
+            mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-libass
+            mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-libtorrent-rasterbar
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-pkgconf
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.0
       - uses: ./.github/actions/zig-packages
-      - name: Install pinned MINGW64 boost
-        run: ./scripts/install-mingw64-boost.sh
-      - name: Install pinned MINGW64 libtorrent
-        run: ./scripts/install-mingw64-libtorrent.sh
       - name: Native HTTP deadlines and cancellation
         timeout-minutes: 10
         run: |
-          export MINGW_PREFIX="$(cygpath -m /mingw64)"
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           zig build test-native-http --summary all
       - name: Native streaming download cancellation
         timeout-minutes: 10
         run: |
-          export MINGW_PREFIX="$(cygpath -m /mingw64)"
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           zig build test-native-downloads --summary all
-      - name: Build MINGW64 libmpv
-        run: ./scripts/install-mingw64-mpv.sh
       - name: Build headless (ReleaseSafe)
         run: |
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           zig build -Dheadless=true -Doptimize=safe -Dfixture-seams=true
           test -f zig-out/bin/torrent_wrapper.dll
       - name: Hermetic media server and webcomic workflows
@@ -429,14 +427,14 @@ jobs:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
         run: |
-          # Preserve the MINGW64 DLL search PATH from the native build.
+          # Preserve the UCRT64 DLL search PATH from the native build.
           command -v python
           command -v ffmpeg
           # The hosted runner also has other curl builds on PATH. Exercise
-          # concurrent child fetches with the native MINGW64 executable.
+          # concurrent child fetches with the native UCRT64 executable.
           case "$(command -v curl)" in
-            /mingw64/bin/curl|/mingw64/bin/curl.exe) ;;
-            *) echo "::error::Expected native MINGW64 curl for Windows smoke fixtures"; exit 1 ;;
+            /ucrt64/bin/curl|/ucrt64/bin/curl.exe) ;;
+            *) echo "::error::Expected native UCRT64 curl for Windows smoke fixtures"; exit 1 ;;
           esac
           curl --version
           python tests/test_setup_token_live.py PortCollisionGuardTest FixtureDatabaseTest FixtureEnvironmentTest
@@ -528,7 +526,9 @@ jobs:
       # tag is created. Do this after the server has been shut down because
       # both builds write zig-out/bin/opal.exe.
       - name: Build Windows desktop (ReleaseSafe)
-        run: zig build -Doptimize=safe
+        run: |
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
+          zig build -Doptimize=safe
 
       - name: Native offline UI fixture suite
         timeout-minutes: 20
@@ -540,7 +540,7 @@ jobs:
         run: |
           # Native Windows paths are consumed by the test exe; do not pass an
           # MSYS /tmp path that the native std.Io filesystem cannot resolve.
-          export MINGW_PREFIX="$(cygpath -m /mingw64)"
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
           export OPAL_NATIVE_CAPTURE_DIR="$(cygpath -m "$RUNNER_TEMP")/opal-native-captures"
           export OPAL_GALLERY_CAPTURE_DIR="$OPAL_NATIVE_CAPTURE_DIR"
           mkdir -p "$OPAL_NATIVE_CAPTURE_DIR"

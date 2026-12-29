@@ -364,42 +364,34 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          # MINGW64, not UCRT64 (issue #3): zig's windows-gnu build uses
-          # MSVCRT, while UCRT64 binaries import a different CRT. MSYS2
-          # removed MINGW64 mpv in September 2026 while deprecating that
-          # environment. Build libmpv from pinned source against the current
-          # MINGW64 FFmpeg below; never copy in UCRT64 mpv DLLs. Microsoft's
-          # ONNX Runtime uses a C ABI and is vendored separately.
-          msystem: MINGW64
+          # Zig 0.17's x86_64-windows-gnu links UCRT (api-ms-win-crt-*), which
+          # matches MSYS2 UCRT64 and Microsoft's vendored onnxruntime (C ABI).
+          # MINGW64 was deprecated by MSYS2 and stripped of boost/ffmpeg/
+          # libtorrent/mpv. All native deps ship directly in UCRT64.
+          msystem: UCRT64
           # Inherit the Windows PATH so zig.exe (installed by setup-zig below)
           # is visible inside this shell.
           path-type: inherit
           update: true
-          # pkgconf Provides: pkg-config; Meson installs Ninja/Python. `unzip`
-          # (msys repo) unpacks the vendored onnxruntime zip.
+          # pkgconf Provides: pkg-config; `unzip` (msys repo) unpacks onnxruntime.
           install: >-
             git
             unzip
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-libwebp
-            mingw-w64-x86_64-ffmpeg
-            mingw-w64-x86_64-libass
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-sqlite3
-            mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-python
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libwebp
+            mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-libass
+            mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-libtorrent-rasterbar
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
 
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.0
-      - name: Install pinned MINGW64 boost
-        run: ./scripts/install-mingw64-boost.sh
-      - name: Install pinned MINGW64 libtorrent
-        run: ./scripts/install-mingw64-libtorrent.sh
-      - name: Build MINGW64 libmpv
-        run: ./scripts/install-mingw64-mpv.sh
 
       - name: Vendor ONNX Runtime (Microsoft MSVC build)
         run: |
@@ -427,7 +419,9 @@ jobs:
           OPAL_OMDB_KEY: ${{ secrets.OMDB_API_KEY }}
         # Pinned ISA baseline — see the linux job for why a native-cpu
         # release build is a bug, not an optimisation.
-        run: zig build -Doptimize=safe -Dcpu=x86_64_v2
+        run: |
+          export MINGW_PREFIX="$(cygpath -m /ucrt64)"
+          zig build -Doptimize=safe -Dcpu=x86_64_v2
 
       - name: Verify ISA baseline
         # Same gate as the linux job — MSYS2 ships objdump.
@@ -574,7 +568,7 @@ jobs:
           https://github.com/OpalPlayer/OpalPlayer/issues are what move it forward.
 
           Run opal.exe. Keep every DLL in this folder next to it — they are
-          the MSYS2/MINGW64 runtime (plus Microsoft's onnxruntime and the
+          the MSYS2/UCRT64 runtime (plus Microsoft's onnxruntime and the
           VC++ runtime it needs) that the binary was built against.
 
           Prefer a normal installer? Grab Opal-${VERSION}-windows-x86_64.msi
@@ -588,7 +582,7 @@ jobs:
       - name: Smoke test — launch opal.exe outside MSYS2 (issue #3 gate)
         shell: pwsh
         run: |
-          # pwsh here has no /mingw64/bin on PATH — the same DLL-search world
+          # pwsh here has no /ucrt64/bin on PATH — the same DLL-search world
           # as a user's machine, which is precisely where v0.1.0 fell over. If
           # staging/ is not a self-sufficient closure, the loader kills the
           # process at startup and this step fails the job.
