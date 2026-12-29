@@ -273,24 +273,24 @@ pub fn renderPlaybackTab() void {
         }
 
         if (ytdlp.isDownloading()) {
-            components.statusPill("Updating", .info);
+            components.statusPill(i18n.t(.pb_updating), .info);
             components.pollRefresh(100_000);
         } else if (!ytdlp.versionReady()) {
-            components.statusPill("Checking…", .info);
+            components.statusPill(i18n.t(.pb_checking), .info);
             components.pollRefresh(100_000);
         } else if (ytdlp.versionString().len > 0) {
             // Works (system or bundled).
-            components.statusPill("Installed", .success);
-            if (dvui.button(@src(), "Open folder", .{}, btn_opts.override(.{ .id_extra = 2904 }))) {
+            components.statusPill(i18n.t(.ai_installed), .success);
+            if (dvui.button(@src(), i18n.t(.pb_open_folder), .{}, btn_opts.override(.{ .id_extra = 2904 }))) {
                 var db: [512]u8 = undefined;
                 openExternal(ytdlp.binaryDir(&db));
             }
-            if (dvui.button(@src(), "Update", .{}, btn_opts.override(.{ .id_extra = 2901 }))) {
+            if (dvui.button(@src(), i18n.t(.pb_update), .{}, btn_opts.override(.{ .id_extra = 2901 }))) {
                 ytdlp.update();
             }
         } else {
-            components.statusPill("Not installed", .warn);
-            if (dvui.button(@src(), "Download", .{}, .{ .id_extra = 2902, .color_fill = @import("../color_compat.zig").wrap(btn_active), .color_text = @import("../color_compat.zig").wrap(btn_text_active), .border = dvui.Rect.all(0), .padding = .{ .x = theme.spacing.md, .y = theme.spacing.xs, .w = theme.spacing.md, .h = theme.spacing.xs }, .corners = theme.dims.rad_md })) {
+            components.statusPill(i18n.t(.net_not_installed), .warn);
+            if (dvui.button(@src(), i18n.t(.ai_download), .{}, .{ .id_extra = 2902, .color_fill = @import("../color_compat.zig").wrap(btn_active), .color_text = @import("../color_compat.zig").wrap(btn_text_active), .border = dvui.Rect.all(0), .padding = .{ .x = theme.spacing.md, .y = theme.spacing.xs, .w = theme.spacing.md, .h = theme.spacing.xs }, .corners = theme.dims.rad_md })) {
                 ytdlp.ensureAvailable();
             }
         }
@@ -304,19 +304,19 @@ pub fn renderPlaybackTab() void {
             .padding = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.xs },
         });
     }
-    _ = dvui.label(@src(), "Install operation: HTTPS curl to staged file › SHA-256 verification › --version probe › publish.", .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
+    dvui.labelNoFmt(@src(), i18n.t(.pb_ytdlp_footer), .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
 
     // ── Keyboard Shortcuts ── (quiet text, no card chrome)
-    sectionHeader("Keyboard Shortcuts", "", 21, @src());
+    sectionHeader(i18n.t(.pb_shortcuts_title), "", 21, @src());
     {
-        _ = dvui.label(@src(), "Space=Pause  Arrows=Seek  Up/Down=Vol  M=Mute", .{}, .{ .id_extra = 2100, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
-        _ = dvui.label(@src(), "+/-=Zoom  0=Reset  Shift+Arrows=Pan", .{}, .{ .id_extra = 2101, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
-        _ = dvui.label(@src(), "V=Subs  K=SubDelay  Ctrl+=/-=AudioDelay  []=Speed  L=Loop  R=Rotate  T=Flip", .{}, .{ .id_extra = 2102, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
-        _ = dvui.label(@src(), "A=AI  D=Drawer/Library  Shift+I=Shortcuts  Ctrl+I=Info  Ctrl+O=Open  Ctrl+Q=Quit", .{}, .{ .id_extra = 2103, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+        dvui.labelNoFmt(@src(), i18n.t(.pb_shortcuts_1), .{}, .{ .id_extra = 2100, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+        dvui.labelNoFmt(@src(), i18n.t(.pb_shortcuts_2), .{}, .{ .id_extra = 2101, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+        dvui.labelNoFmt(@src(), i18n.t(.pb_shortcuts_3), .{}, .{ .id_extra = 2102, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
+        dvui.labelNoFmt(@src(), i18n.t(.pb_shortcuts_4), .{}, .{ .id_extra = 2103, .color_text = @import("../color_compat.zig").wrap(mutedText()) });
     }
 
     // ── Video Filters ── (no card chrome)
-    sectionHeader("Video Filters", "Brightness, contrast, saturation, gamma", 24, @src());
+    sectionHeader(i18n.t(.pb_filters_title), i18n.t(.pb_filters_desc), 24, @src());
     {
         const av_pure = @import("../../player/av_pure.zig");
         var card = dvui.box(@src(), .{ .dir = .vertical }, .{
@@ -327,10 +327,10 @@ pub fn renderPlaybackTab() void {
 
         // Each filter: label + step buttons
         const filters = [_]struct { name: []const u8, prop: []const u8, idx: usize }{
-            .{ .name = "Brightness", .prop = "brightness", .idx = 0 },
-            .{ .name = "Contrast", .prop = "contrast", .idx = 1 },
-            .{ .name = "Saturation", .prop = "saturation", .idx = 2 },
-            .{ .name = "Gamma", .prop = "gamma", .idx = 3 },
+            .{ .name = i18n.t(.pb_vf_brightness), .prop = "brightness", .idx = 0 },
+            .{ .name = i18n.t(.pb_vf_contrast), .prop = "contrast", .idx = 1 },
+            .{ .name = i18n.t(.pb_vf_saturation), .prop = "saturation", .idx = 2 },
+            .{ .name = i18n.t(.pb_vf_gamma), .prop = "gamma", .idx = 3 },
         };
 
         // The persisted state field backing each filter row, by idx. Written by
@@ -416,7 +416,7 @@ pub fn renderPlaybackTab() void {
 
         // Reset all button
         components.divider();
-        if (dvui.button(@src(), "Reset All Filters", .{}, .{
+        if (dvui.button(@src(), i18n.t(.pb_vf_reset), .{}, .{
             .id_extra = 3099,
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.danger),
@@ -434,7 +434,7 @@ pub fn renderPlaybackTab() void {
     }
 
     // ── Capture ── (no card chrome)
-    sectionHeader("Capture", "Screenshot and clip export", 25, @src());
+    sectionHeader(i18n.t(.pb_capture_title), i18n.t(.pb_capture_desc), 25, @src());
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -443,7 +443,7 @@ pub fn renderPlaybackTab() void {
         defer row.deinit();
 
         // Screenshot button — the single primary action.
-        if (dvui.button(@src(), "Screenshot (P)", .{}, .{
+        if (dvui.button(@src(), i18n.t(.pb_shot_btn), .{}, .{
             .id_extra = 3200,
             .color_fill = @import("../color_compat.zig").wrap(btn_active),
             .color_text = @import("../color_compat.zig").wrap(btn_text_active),
@@ -454,12 +454,12 @@ pub fn renderPlaybackTab() void {
         })) {
             if (state.app.active_player_idx < state.app.players.items.len) {
                 _ = c.mpv.mpv_command_string(state.app.players.items[state.app.active_player_idx].mpv_ctx, "screenshot");
-                state.showToast("Screenshot saved");
+                state.showToast(i18n.t(.pb_shot_saved));
             }
         }
 
         // Screenshot without subs
-        if (dvui.button(@src(), "Screenshot (no subs)", .{}, .{
+        if (dvui.button(@src(), i18n.t(.pb_shot_nosub_btn), .{}, .{
             .id_extra = 3201,
             .color_fill = @import("../color_compat.zig").wrap(btn_inactive),
             .color_text = @import("../color_compat.zig").wrap(mutedText()),
@@ -470,7 +470,7 @@ pub fn renderPlaybackTab() void {
         })) {
             if (state.app.active_player_idx < state.app.players.items.len) {
                 _ = c.mpv.mpv_command_string(state.app.players.items[state.app.active_player_idx].mpv_ctx, "screenshot video");
-                state.showToast("Screenshot (video-only) saved");
+                state.showToast(i18n.t(.pb_shot_nosub_saved));
             }
         }
 
@@ -481,7 +481,7 @@ pub fn renderPlaybackTab() void {
                 break :blk ap.loop_a >= 0 and ap.loop_b >= 0;
             } else false;
 
-            const clip_label = if (has_loop) "Export Clip" else "Clip (L › set loop)";
+            const clip_label = if (has_loop) i18n.t(.pb_clip_export) else i18n.t(.pb_clip_loop_hint);
             if (dvui.button(@src(), clip_label, .{}, .{
                 .id_extra = 3202,
                 .color_fill = @import("../color_compat.zig").wrap(if (has_loop) btn_active else btn_inactive),

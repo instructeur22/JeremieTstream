@@ -192,7 +192,10 @@ pub fn renderLiveTvTab() void {
             const saved_name = source_config.get(id, "name") orelse "Custom playlist";
             var source_row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = 400 + slot, .expand = .horizontal });
             defer source_row.deinit();
-            _ = dvui.label(@src(), "{s} · {d} channels", .{ saved_name, iptv.sourceChannelCount(id) }, .{
+            var ch_buf: [16]u8 = undefined;
+            var ch_line: [128]u8 = undefined;
+            const ch_str = std.fmt.bufPrint(&ch_buf, "{d}", .{iptv.sourceChannelCount(id)}) catch "0";
+            _ = dvui.label(@src(), "{s}", .{i18n.tf(&ch_line, .livetv_channels_suffix, &.{ saved_name, ch_str })}, .{
                 .id_extra = 420 + slot,
                 .expand = .horizontal,
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
@@ -209,7 +212,7 @@ pub fn renderLiveTvTab() void {
             if (components.actionButton(@src(), i18n.t(.livetv_remove), .danger, 460 + slot)) {
                 _ = iptv.removeCustomSource(slot);
                 if (livetv_edit_slot == slot) livetv_edit_slot = null;
-                state.showToast("Removed custom playlist");
+                state.showToast(i18n.t(.livetv_custom_removed_toast));
                 break;
             }
         }
@@ -284,11 +287,11 @@ pub fn renderLiveTvTab() void {
                     @memset(&livetv_url_buf, 0);
                     livetv_edit_slot = null;
                     livetv_migrate_legacy = false;
-                    state.showToast("Saved custom playlist");
-                } else state.showToastTyped("Enter a name and valid HTTP(S) playlist URL", .err);
-            } else state.showToastTyped("Remove a playlist before adding another", .err);
+                    state.showToast(i18n.t(.livetv_saved_toast));
+                } else state.showToastTyped(i18n.t(.livetv_err_invalid), .err);
+            } else state.showToastTyped(i18n.t(.livetv_err_full), .err);
         }
-        if (dvui.button(@src(), "Cancel", .{}, .{
+        if (dvui.button(@src(), i18n.t(.livetv_cancel), .{}, .{
             .id_extra = 303,
             .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),

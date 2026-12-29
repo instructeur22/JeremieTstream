@@ -1436,8 +1436,8 @@ pub fn renderMediaInfo() void {
 
 pub fn renderMusicConnection() void {
     // ── Music server (Subsonic / OpenSubsonic) — Navidrome / Airsonic / … ──
-    settingRow("Music server (Subsonic)", 35, @src());
-    _ = dvui.label(@src(), "Navidrome · Airsonic · Gonic · Funkwhale · Ampache — your music library", .{}, .{
+    settingRow(i18n.t(.music_srv_title), 35, @src());
+    dvui.labelNoFmt(@src(), i18n.t(.music_srv_desc), .{}, .{
         .id_extra = 3500,
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
     });
@@ -1445,7 +1445,7 @@ pub fn renderMusicConnection() void {
         const music = @import("../services/music_subsonic.zig");
         music.prefillConfig();
         // Server URL
-        _ = dvui.label(@src(), "Server URL", .{}, .{ .id_extra = 3501, .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary) });
+        dvui.labelNoFmt(@src(), i18n.t(.net_server_url), .{}, .{ .id_extra = 3501, .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary) });
         {
             var te = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.music.cfg_base }, .placeholder = "http://localhost:4533" }, .{
                 .id_extra = 3502,
@@ -1463,7 +1463,7 @@ pub fn renderMusicConnection() void {
         {
             var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = 3503, .expand = .horizontal, .min_size_content = .{ .w = 0, .h = 26 } });
             defer row.deinit();
-            var ute = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.music.cfg_user }, .placeholder = "username" }, .{
+            var ute = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.music.cfg_user }, .placeholder = i18n.t(.music_user_ph) }, .{
                 .id_extra = 3504,
                 .expand = .horizontal,
                 .min_size_content = .{ .w = 120, .h = 20 },
@@ -1474,7 +1474,7 @@ pub fn renderMusicConnection() void {
                 .corners = theme.dims.rad_sm,
             });
             ute.deinit();
-            var pte = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.music.cfg_pass }, .placeholder = "password", .password_char = "•" }, .{
+            var pte = dvui.textEntry(@src(), .{ .text = .{ .buffer = &state.app.music.cfg_pass }, .placeholder = i18n.t(.music_pass_ph), .password_char = "•" }, .{
                 .id_extra = 3505,
                 .expand = .horizontal,
                 .min_size_content = .{ .w = 120, .h = 20 },
@@ -1487,7 +1487,7 @@ pub fn renderMusicConnection() void {
             });
             pte.deinit();
         }
-        if (dvui.button(@src(), "Save", .{}, .{
+        if (dvui.button(@src(), i18n.t(.tools_save), .{}, .{
             .id_extra = 3506,
             .color_fill = @import("color_compat.zig").wrap(theme.colors.accent),
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_on_accent),

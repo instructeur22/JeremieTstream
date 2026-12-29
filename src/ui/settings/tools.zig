@@ -199,16 +199,16 @@ fn renderEditor(id: tools.Id, id_base: usize) void {
         .corners = theme.dims.rad_sm,
     });
     entry.deinit();
-    if (components.actionButton(@src(), "Save", .primary, id_base + 6)) {
+    if (components.actionButton(@src(), i18n.t(.tools_save), .primary, id_base + 6)) {
         const value = std.mem.sliceTo(&edit_buf, 0);
         if (tools.setCustomPath(id, value)) |_| {
             edit_error = "";
             editing = null;
-            state.showToast(if (value.len > 0) "Custom path saved" else "Custom path cleared");
+            state.showToast(if (value.len > 0) i18n.t(.tools_path_saved) else i18n.t(.tools_path_cleared));
         } else |err| edit_error = switch (err) {
-            error.NotAbsolute => "Enter a full path, including the drive or leading slash.",
-            error.NotFound => "No file at that path.",
-            error.SaveFailed => "Could not save the path.",
+            error.NotAbsolute => i18n.t(.tools_err_abs),
+            error.NotFound => i18n.t(.tools_err_notfound),
+            error.SaveFailed => i18n.t(.tools_err_save),
         };
     }
     if (edit_error.len > 0) components.statusPill(edit_error, .err);
@@ -223,7 +223,7 @@ fn renderServers() void {
         const status = std.mem.sliceTo(&snap.status, 0);
         serverRow(
             "Jackett",
-            "Torrent indexers for search",
+            i18n.t(.tools_jackett_desc),
             if (snap.ready) .running else if (snap.active) .starting else .stopped,
             status,
             6300,
@@ -236,7 +236,7 @@ fn renderServers() void {
         const st = suwayomi.statusEnum();
         serverRow(
             "Suwayomi",
-            "Manga server that runs Mihon extensions",
+            i18n.t(.tools_suwayomi_desc),
             switch (st) {
                 .running => .running,
                 .downloading, .starting => .starting,
@@ -273,12 +273,12 @@ fn serverRow(name: []const u8, purpose: []const u8, server_state: ServerState, s
             spacer.deinit();
         }
         switch (server_state) {
-            .stopped => components.statusPill("Stopped", .info),
-            .starting => components.statusPill("Starting…", .info),
-            .running => components.statusPill("Running", .success),
-            .failed => components.statusPill("Needs attention", .err),
+            .stopped => components.statusPill(i18n.t(.tools_srv_stopped), .info),
+            .starting => components.statusPill(i18n.t(.tools_srv_starting), .info),
+            .running => components.statusPill(i18n.t(.tools_srv_running), .success),
+            .failed => components.statusPill(i18n.t(.tools_srv_attention), .err),
         }
-        server_clicked = components.actionButton(@src(), "Open", .secondary, id_base + 1);
+        server_clicked = components.actionButton(@src(), i18n.t(.tools_open), .secondary, id_base + 1);
     }
     components.bodyText(@src(), purpose, theme.colors.text_secondary);
     if (status.len > 0) components.bodyText(@src(), status, theme.colors.text_tertiary);
