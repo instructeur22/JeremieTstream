@@ -176,7 +176,13 @@ test "Native embedded browser keyboard types each character once and returns foc
     try frame(&window, 9, true);
     c.SDL_FlushEvents(c.SDL_KEYDOWN, c.SDL_TEXTINPUT);
     opal_browser_test_key("a", 0, 0, 0);
-    try std.testing.expectEqualStrings("a", try settledEntry("a", &out));
+    const first_entry = try settledEntry("a", &out);
+    if (!std.mem.eql(u8, first_entry, "a")) {
+        var diag: [256]u8 = undefined;
+        const focus_info = pageScript("(document.activeElement?document.activeElement.id:'none')+':'+document.hasFocus()+':'+document.visibilityState", &diag) catch "eval-err";
+        std.debug.print("browser kbd diag: value='{s}' focus='{s}' page_focused={d} text_input={d} visible={d}\n", .{ first_entry, focus_info, native.api.opal_browser_has_focus(), c.SDL_IsTextInputActive(), opal_browser_test_visible() });
+    }
+    try std.testing.expectEqualStrings("a", first_entry);
     try std.testing.expect(c.SDL_IsTextInputActive() == 0);
     try std.testing.expect(c.SDL_HasEvent(c.SDL_KEYDOWN) == 0);
     opal_browser_test_key("a", 0, 0, 1);

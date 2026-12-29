@@ -1413,7 +1413,12 @@ void opal_browser_test_focus(void) {
      * the focus change; the page owns keyboard input from here. */
     page_focused = 1;
 }
-static HRESULT on_devtools(Handler *h, void *a, void *b) { (void)h; (void)a; (void)b; return S_OK; }
+static HRESULT on_devtools(Handler *h, void *a, void *b) {
+    (void)h; (void)b;
+    HRESULT hr = (HRESULT)(LONG_PTR)a;
+    if (FAILED(hr)) fprintf(stderr, "opal_browser_test_key: CallDevToolsProtocolMethod failed (0x%08lx)\n", (unsigned long)hr);
+    return S_OK;
+}
 static void devtools_key(const char *type, const char *text, int repeat) {
     if (!view || !view->web) return;
     char params[256];
