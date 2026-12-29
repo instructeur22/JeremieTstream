@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Opal — official one-command installer / updater / uninstaller for Windows.
+  Opal - official one-command installer / updater / uninstaller for Windows.
 
 .DESCRIPTION
   install.sh is a POSIX sh script and is the wrong tool on Windows, so it refuses
@@ -38,7 +38,7 @@ $Dl   = "https://github.com/$Repo/releases/download"
 
 # Resolve the roots defensively. `Join-Path $env:APPDATA 'opal'` throws
 # "Cannot bind argument to parameter 'Path' because it is null" the moment APPDATA
-# is unset — and because these are top-level, that killed the ENTIRE script at load
+# is unset - and because these are top-level, that killed the ENTIRE script at load
 # time, including `list-versions`, which needs neither path.
 $AppDataRoot = if ($env:APPDATA)      { $env:APPDATA }
                elseif ($env:HOME)     { Join-Path $env:HOME '.config' }
@@ -75,11 +75,11 @@ function Get-Asset {
 
     $sumsPath = Join-Path ([System.IO.Path]::GetTempPath()) 'opal-SHA256SUMS.txt'
     try { Invoke-WebRequest -Uri "$Dl/$Tag/SHA256SUMS.txt" -OutFile $sumsPath -UseBasicParsing }
-    catch { Say "warning: no SHA256SUMS.txt — skipping verification"; return }
+    catch { Say "warning: no SHA256SUMS.txt - skipping verification"; return }
 
     # Format is "<sha256>  <filename>" (two spaces).
     $line = Select-String -Path $sumsPath -Pattern ([regex]::Escape($Asset) + '$') | Select-Object -First 1
-    if (-not $line) { Say "warning: $Asset not in SHA256SUMS.txt — skipping verification"; return }
+    if (-not $line) { Say "warning: $Asset not in SHA256SUMS.txt - skipping verification"; return }
 
     $want = ($line.Line -split '\s+')[0]
     $got  = (Get-FileHash -Path $Dest -Algorithm SHA256).Hash
@@ -129,14 +129,14 @@ function Install-Opal {
     Say 'running the installer (UAC prompt may appear)'
     $p = Start-Process msiexec.exe -ArgumentList @('/i', "`"$msi`"", '/passive', '/norestart') -Wait -PassThru
     if ($p.ExitCode -ne 0) {
-        Die "msiexec failed with exit code $($p.ExitCode) — try -Portable for a no-admin install"
+        Die "msiexec failed with exit code $($p.ExitCode) - try -Portable for a no-admin install"
     }
     Write-Receipt -Method 'msi' -Tag $tag
-    Say 'done — launch Opal from the Start menu'
+    Say 'done - launch Opal from the Start menu'
 }
 
 function Uninstall-Opal {
-    if (-not (Test-Path $Receipt)) { Die "no install receipt at $Receipt — was Opal installed by this script?" }
+    if (-not (Test-Path $Receipt)) { Die "no install receipt at $Receipt - was Opal installed by this script?" }
     $method = (Get-Content $Receipt -Raw).Split(' ')[0]
 
     if ($method -like 'portable:*') {
@@ -166,7 +166,7 @@ function Get-Versions {
 
 switch ($Command) {
     'install'       { Install-Opal }
-    'update'        { Install-Opal }   # same path — always converges on the requested version
+    'update'        { Install-Opal }   # same path - always converges on the requested version
     'uninstall'     { Uninstall-Opal }
     'list-versions' { Get-Versions }
 }
