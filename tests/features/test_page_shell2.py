@@ -402,7 +402,8 @@ def test_subdl_provider():
         return "fail", "Subdl ZIP no longer extracted via std.zip"
 
     # Settings UI: masked key field + free-key hint + results wiring.
-    if "subdl_api_key" not in ui or "subdl.com/panel/api" not in ui:
+    en = _src("src/core/locales/en.zig")
+    if "subdl_api_key" not in ui or ("subdl.com/panel/api" not in ui and not ("i18n.t(.subs_subdl_placeholder)" in ui and "subdl.com/panel/api" in en)):
         return "fail", "Settings → Subtitles missing Subdl key field / free-key hint"
     if "subs.subdlSearch" not in ui or "subs.subdlDownload" not in ui:
         return "fail", "Settings tab not wired to Subdl search/download"
@@ -524,7 +525,8 @@ def test_nsfw_settings_only():
     # carry their own toggle. They still HONOR the global flag (that's tested
     # elsewhere), but must never FLIP it.
     settings = _src("src/ui/settings.zig")
-    if 'toggleRow(@src(), "NSFW Filter"' not in settings:
+    en = _src("src/core/locales/en.zig")
+    if 'toggleRow(@src(), i18n.t(.general_nsfw_filter)' not in settings or '.general_nsfw_filter = "NSFW Filter"' not in en:
         return "fail", "Settings lost the NSFW Filter toggle (the only intended control)"
 
     # No browse-facing module may write the flag (assignment), only read it.
@@ -564,8 +566,9 @@ def test_auto_scale_floor_and_persistence():
         "both values persist": 'setKey("ui_scale",' in cfg
             and 'setKey("ui_scale_auto",' in cfg,
         # The ASCII label avoids a missing comparison glyph in the UI font.
-        "Auto is segment zero": 'const scale_labels = [_][]const u8{ "Auto (1.0x+)"' in sg
-            and "if (clicked == 0)" in sg,
+        "Auto is segment zero": ('const scale_labels = [_][]const u8{ i18n.t(.general_auto_scale)' in sg
+            and '.general_auto_scale = "Auto (1.0x+)"' in _src("src/core/locales/en.zig")
+            and "if (clicked == 0)" in sg),
         "manual indices are offset": "sel = idx + 1" in sg
             and "scales[clicked - 1]" in sg,
         "manual choice disables Auto": "state.app.ui_scale_auto = false" in sg,

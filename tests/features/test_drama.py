@@ -50,7 +50,8 @@ def test_drama_module():
         "nav host page": ".Drama => {" in st and "app.browse_source = .Drama;" in st,
         "render dispatch": '.Drama => @import("../services/drama.zig").renderContent()' in drawer,
         "rail nav entry": "renderRailTab(.Drama" in drawer,
-        "shell label": '.Drama => "Asian Drama"' in shell,
+        "shell label": ('.Drama => i18n.t(.nav_drama)' in shell
+                        and '.nav_drama = "Drama"' in _src("src/core/locales/en.zig")),
         "shell icon (exists in pack)": ".Drama => icons.tvg.lucide." in shell and "clapperboard" in shell,
         "grouped sidebar source": ".Drama" in shell and "sidebarSection(" in shell
             and "state.app.browse_source = source" in shell,

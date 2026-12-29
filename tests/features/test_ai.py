@@ -330,7 +330,9 @@ def test_cloud_llm_backend():
             and '"mv", "-f"' not in archive_installer
             and '"sh", "-c"' not in archive_installer,
         "config persists cloud": '"cloud"' in cfg and "ai_cloud_provider" in cfg,
-        "settings picker": "Cloud API" in stg and "cloudProviderHasKey" in stg,
+        "settings picker": ("i18n.t(.scr_ai_cloud)" in stg
+                            and '"Cloud API"' in _src("src/core/locales/en.zig")
+                            and "cloudProviderHasKey" in stg),
     }
     missing = [k for k, v in checks.items() if not v]
     if not missing:
@@ -445,7 +447,8 @@ def test_omdb_enrichment():
     if 'onDetailOpen' not in tmdb or 'ratingsLabel' not in tmdb:
         return "fail", "tmdb.zig not wired to omdb trigger/render"
     settings = _src("src/ui/settings.zig")
-    if "omdb_api_key" not in settings or "omdbapi.com" not in settings:
+    en = _src("src/core/locales/en.zig")
+    if "omdb_api_key" not in settings or ("omdbapi.com" not in settings and "omdbapi.com" not in en):
         return "fail", "settings.zig missing OMDb key field"
     # Registered as a unit-test in build.zig.
     build = read("build.zig") or ""

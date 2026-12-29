@@ -206,7 +206,7 @@ def test_visual_search_gallery():
         "verified embed allowed by production CSP": "frame-src 'self' https://www.youtube-nocookie.com" in _src("src/services/remote_static.zig"),
         "preview stop before worker barrier": main.index("search.shutdown();") < main.index("workers.beginShutdownAndDrain(800)"),
         "artwork cleanup after worker barrier": main.index("workers.beginShutdownAndDrain(800)") < main.index("search.deinitGallery();"),
-        "verified preview parser on production path": "pure.parseForId(" in preview and "pub fn parseForId(" in pure_preview,
+        "verified preview parser on production path": ("pure.parseForIdWithLang(" in preview and "pub fn parseForIdWithLang(" in pure_preview) or ("pure.parseForId(" in preview and "pub fn parseForId(" in pure_preview),
         "ready artwork fetch decisions use tested policy": "shouldFetchCover(" in _src("src/ui/components.zig"),
         "saved titles reopen universal query": '.search =>' in _src("src/ui/home.zig") and 'submitQuery(query)' in _src("src/services/browser.zig"),
         "saved native title uses portable search link": '"opal://search/{s}"' in search

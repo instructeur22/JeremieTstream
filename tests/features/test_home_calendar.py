@@ -34,7 +34,9 @@ def test_home_release_calendar():
         "thumb slots recycled LRU": "if (t.fetching) continue;" in ui and "deinitPoster(&slot.pixels" in ui,
         "thumbs released on exit": 'home_calendar.zig").deinit()' in main,
         "service stays UI-free": "dvui" not in svc,
-        "day chips + filters": "fn dayChips(" in ui and '"My shows"' in ui and '"Movies"' in ui,
+        "day chips + filters": ("fn dayChips(" in ui
+                                and "i18n.t(.cal_mine)" in ui and '"My shows"' in _src("src/core/locales/en.zig")
+                                and "i18n.t(.cal_movies)" in ui and '"Movies"' in _src("src/core/locales/en.zig")),
         "Home renders it": '@import("home_calendar.zig").render()' in home,
         "rows open show or search": "openTvDetailByIdentity" in ui and "sendToSearch" in ui,
     }

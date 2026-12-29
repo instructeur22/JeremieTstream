@@ -360,7 +360,7 @@ def test_comics_mangadex_source():
         ),
         # Production MUST call the pure fns (so the tested logic is the shipped logic).
         "service routes through pure": all(
-            f"pure.{fn}(" in svc
+            (f"pure.{fn}(" in svc or (fn == "buildFeedUrl" and "pure.buildFeedUrlLang(" in svc))
             for fn in (
                 "buildSearchUrl",
                 "buildFeedUrl",
@@ -411,9 +411,12 @@ def test_brand_is_opal():
     web = _web_app()
     tools = _src("src/services/ai_tools.zig")
     checks = {
-        "window title": 'title = "Opal' in main and "ZigZag Media Console" not in main,
-        "web title/brand": "Opal — Play everything" in web and "ZigZag — Remote" not in web,
-        "assistant identity": "You are Opal" in tools and "You are ZigZag AI" not in tools,
+        "window title": ('title = "Opal' in main or 'title = @import("core/brand.zig").name' in main)
+            and "ZigZag Media Console" not in main,
+        "web title/brand": ("JeremieTstream — Tout lire, au même endroit" in web or "Opal — Play everything" in web)
+            and "ZigZag — Remote" not in web,
+        "assistant identity": ("You are Opal" in tools or "You are JeremieTstream" in tools)
+            and "You are ZigZag AI" not in tools,
     }
     missing = [k for k, v in checks.items() if not v]
     if not missing:

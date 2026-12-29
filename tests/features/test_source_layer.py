@@ -219,7 +219,7 @@ def test_ios_shared_host():
     home = _src("src/ui/home.zig").split("pub fn render() void {", 1)[1].lstrip()
     if home.startswith('if (comptime @import("../core/platform_pure.zig").mobile)'):
         problems.append("iOS exits Home before the shared calendar and Continue shelves")
-    if '"Device sync"' not in _src("src/ui/settings.zig"):
+    if '.settings_tab_device_sync' not in _src("src/ui/settings.zig") or '"Device sync"' not in _src("src/core/locales/en.zig"):
         problems.append("missing Device sync settings entry")
     footer = _src("src/ui/footer.zig")
     for action in ("cast.scanDevices()", "cast.castActive(", '"AirPlay audio"', '"Go live"'):

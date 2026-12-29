@@ -110,6 +110,8 @@ def test_adaptive_web_shell():
         "phone More sheet": 'id="nav-more"' in ui and 'id="nav-more-panel"' in ui
             and 'id="nav-close"' in ui and "function openMore()" in ui,
         "grouped capability families": all(
+            label in ui for label in ("Mon JeremieTstream", "Vidéo", "Audio", "Lecture", "Serveurs et système")
+        ) or all(
             label in ui for label in ("My Opal", "Video", "Audio", "Reading", "Servers &amp; System")
         ),
         "wide sidebar breakpoint": "@media (min-width:900px)" in ui
@@ -131,7 +133,7 @@ def test_routed_accessible_web_shell():
         "hash routes + browser history": all(
             frag in ui for frag in ("location.hash.slice(1)", "history[method]", "popstate", "hashchange")
         ),
-        "current page semantics": "aria-current" in ui and 'aria-label="Main navigation"' in ui,
+        "current page semantics": "aria-current" in ui and ('aria-label="Navigation principale"' in ui or 'aria-label="Main navigation"' in ui),
         "skip target": 'class="skip-link" href="#main-content"' in ui
             and 'id="main-content" tabindex="-1"' in ui,
         "More state is announced": 'aria-expanded="false"' in ui

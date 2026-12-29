@@ -382,8 +382,10 @@ def test_web_companion():
         # desktop Settings › Web UI tab now creates it directly, which is
         # strictly stronger — and is the only recovery path when the password
         # is forgotten or the server is off. Still no pairing code anywhere.
-        "settings account controls": "lanIp" in stg and "pairingCode" not in stg
-            and "auth_store.createFirstAdmin(" in stg and "Create Account" in stg,
+        "settings account controls": ("lanIp" in stg and "pairingCode" not in stg
+            and "auth_store.createFirstAdmin(" in stg
+            and "i18n.t(.web_create_account)" in stg
+            and '"Create Account"' in _src("src/core/locales/en.zig")),
         "build bundles web": "Resources/web" in sh,
         # The web UI authenticates via accounts, not a pairing code.
         "client uses accounts": "/api/auth/status" in web and "/api/auth/" in web
@@ -711,7 +713,8 @@ def test_audio_visualizer():
         # again — without the latch this re-sets the graph forever.
         "applied once per file (latch)": "vis_applied" in pl,
         "applied only when audio-only": "if (p.cached_vid_no) applyVisualizer(p)" in pl,
-        "selectable in Settings": "Audio visualizer" in st,
+        "selectable in Settings": ("i18n.t(.general_audio_visualizer)" in st
+                                   and '"Audio visualizer"' in _src("src/core/locales/en.zig")),
         "persisted across restarts": '"audio_vis"' in cfg,
         "pure module is unit-tested": "visualizer_pure.zig" in bz,
     }
@@ -1183,7 +1186,9 @@ def test_anime_skip():
         "defaults credits+preview off": ("anime_skip_credits: bool = false" in st
                                         and "anime_skip_preview: bool = false" in st),
         # Settings UI section with master + per-type toggles.
-        "settings section": "Skip Intros & Credits" in setg and "anime-skip.com" in setg,
+        "settings section": ("i18n.t(.playback_skip_title)" in setg
+                             and '"Skip Intros & Credits"' in _src("src/core/locales/en.zig")
+                             and "anime-skip.com" in setg),
         "settings mode + per-type toggles": ("state.app.skip_mode" in setg
                                             and "&state.app.anime_skip_intro" in setg),
         # tick() wired into the frame loop.
@@ -1680,9 +1685,11 @@ def test_playback_extras():
                          ("prefetch_playlist", "audio_passthrough", "audio_exclusive")),
         "loaded": all(f'"{k}")' in cfg for k in
                       ("prefetch_playlist", "audio_passthrough", "audio_exclusive")),
-        "reachable in Settings": "Playback Extras" in setg,
+        "reachable in Settings": ("i18n.t(.playback_extras_title)" in setg
+                                  and '"Playback Extras"' in _src("src/core/locales/en.zig")),
         # These are read as options at init, so the UI must not imply they are live.
-        "next-file caveat surfaced": "next file you open" in setg,
+        "next-file caveat surfaced": ("i18n.t(.playback_next_file_toast)" in setg
+                                      and "next file you open" in _src("src/core/locales/en.zig")),
     }
     missing = [k for k, v in checks.items() if not v]
     if missing:

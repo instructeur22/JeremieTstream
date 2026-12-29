@@ -84,7 +84,8 @@ def test_audiobookshelf():
 
         # ── Settings: Audiobookshelf connection section (Network tab) ──
         "settings connection section": "renderAudiobookshelfSection(" in settings,
-        "settings test connection": '"Test Connection"' in settings,
+        "settings test connection": ("i18n.t(.net_test_conn)" in settings
+                                     and '"Test Connection"' in _src("src/core/locales/en.zig")),
     }
     missing = [k for k, v in checks.items() if not v]
     if missing:

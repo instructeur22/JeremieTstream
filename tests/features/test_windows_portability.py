@@ -775,10 +775,14 @@ def test_mingw64_libtorrent_pinned():
         return "fail", "source fallback must pass cmake the Windows path of the MINGW64 prefix"
     for wf in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
         text = _read(wf)
-        if "mingw-w64-x86_64-libtorrent-rasterbar\n" in text:
-            return "fail", wf + " still installs libtorrent from the MINGW64 index"
-        if "./scripts/install-mingw64-libtorrent.sh" not in text:
-            return "fail", wf + " never runs the pinned libtorrent installer"
-        if text.index("./scripts/install-mingw64-libtorrent.sh") > text.index("./scripts/install-mingw64-mpv.sh"):
-            return "fail", wf + " installs libtorrent after building mpv"
-    return "pass", "CI and release install the pinned MINGW64 libtorrent (source-build fallback) before any build"
+        if "msystem: UCRT64" in text:
+            if "mingw-w64-ucrt-x86_64-libtorrent-rasterbar" not in text or "mingw-w64-ucrt-x86_64-boost" not in text:
+                return "fail", wf + " switched to UCRT64 without native libtorrent-rasterbar and boost headers"
+        else:
+            if "mingw-w64-x86_64-libtorrent-rasterbar\n" in text:
+                return "fail", wf + " still installs libtorrent from the MINGW64 index"
+            if "./scripts/install-mingw64-libtorrent.sh" not in text:
+                return "fail", wf + " never runs the pinned libtorrent installer"
+            if text.index("./scripts/install-mingw64-libtorrent.sh") > text.index("./scripts/install-mingw64-mpv.sh"):
+                return "fail", wf + " installs libtorrent after building mpv"
+    return "pass", "CI and release install UCRT64 libtorrent+boost natively; local MINGW64 script stays hash-pinned"

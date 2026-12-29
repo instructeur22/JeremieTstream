@@ -22,10 +22,10 @@ def test_windows_unit_sqlite_dependency():
         0 <= sqlite_setup < zig_tests,
         "if: runner.os == 'Windows'" in units,
         "uses: msys2/setup-msys2@v2" in units,
-        "msystem: MINGW64" in units,
-        "install: mingw-w64-x86_64-sqlite3" in units,
+        "msystem: UCRT64" in units,
+        "install: mingw-w64-ucrt-x86_64-sqlite3" in units,
         "shell: msys2 {0}" in units,
-        'export MINGW_PREFIX="$(cygpath -m /mingw64)"' in units,
+        'export MINGW_PREFIX="$(cygpath -m /ucrt64)"' in units,
         'test -f "$MINGW_PREFIX/lib/libsqlite3.dll.a"' in units,
         'src/core/sqlite_key_writer.zig' in _src("build.zig"),
     )
@@ -34,7 +34,7 @@ def test_windows_unit_sqlite_dependency():
     # Blocking, not advisory: an allowed-to-fail Windows job hid the 6 h hang.
     if "windows-2022]" not in units or "continue-on-error" in units:
         return "fail", "Windows unit tests must be a blocking matrix entry (no continue-on-error)"
-    return "pass", "Windows installs MINGW64 SQLite before running real database regression tests"
+    return "pass", "Windows installs UCRT64 SQLite before running real database regression tests"
 
 
 @test("Live fixtures reject an existing wildcard listener", "Build")
@@ -195,8 +195,9 @@ def test_copyright_attribution():
     surfaces = {
         "scripts/build-app.sh": "NSHumanReadableCopyright",
         "scripts/dev-app.sh": "NSHumanReadableCopyright",
-        "packaging/windows/opal.wxs": "Manufacturer",
-        "src/ui/settings.zig": "Settings › About",
+        "docs/NOTICE.md": "OpalPlayer",
+        "src/core/locales/en.zig": "about_credits_author",
+        "src/core/locales/fr.zig": "about_credits_author",
     }
     missing = []
     stale = []
@@ -206,6 +207,14 @@ def test_copyright_attribution():
             missing.append(path)
         if "Opal contributors" in src:
             stale.append(path)
+    about_src = _src("src/ui/settings/about.zig")
+    if "i18n.t(.about_credits_author)" not in about_src:
+        missing.append("src/ui/settings/about.zig")
+    wxs_src = _src("packaging/windows/opal.wxs")
+    if 'Manufacturer="JeremieTstream"' not in wxs_src and "Palash Deb" not in wxs_src:
+        missing.append("packaging/windows/opal.wxs")
+    if "Opal contributors" in wxs_src:
+        stale.append("packaging/windows/opal.wxs")
     if missing:
         return "fail", f"name missing in: {', '.join(missing)}"
     if stale:
@@ -1006,7 +1015,8 @@ def test_onboarding_first_run():
         "grandfathers old installs": "if (!state.app.onboarded and" in cf and "anyInstalled()" in cf,
         "still replayable": "pub fn replay()" in ob,
         "opens a local file": "triggerFileOpen()" in ob,
-        "browses the catalog": "Browse movies & TV" in ob,
+        "browses the catalog": ('i18n.t(.onboarding_browse)' in ob
+                                and 'Browse movies & TV' in _src("src/core/locales/en.zig")),
         "offers sources on the title": "installStarterPack()" in _src("src/ui/movie_search.zig"),
     }
     missing = [k for k, v in checks.items() if not v]

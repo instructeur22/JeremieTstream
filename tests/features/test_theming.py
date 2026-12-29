@@ -217,7 +217,8 @@ def test_browser_cloak_engine():
                                          and "pub fn engineFromString" in bp
                                          and "pure.Engine" in br),
         "config key round-trips": cfg.count('"browser_engine"') >= 2,
-        "settings picker + per-engine status": ('"Browser engine"' in st
+        "settings picker + per-engine status": (('i18n.t(.net_browser_title)' in st
+                                                 and '"Browser engine"' in _src("src/core/locales/en.zig"))
                                                 and "CloakBrowser" in st
                                                 and "engineReady" in st
                                                 and "killBridge" in st),

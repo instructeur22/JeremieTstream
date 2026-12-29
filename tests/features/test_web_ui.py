@@ -357,8 +357,9 @@ def test_phone_pairing_qr():
         "setup code rides in the fragment": "#setup=" in qr and "/#setup={s}" in urls,
         "settings draws it": "fn renderPhoneQr(" in st and "renderPhoneQr();" in st
             and "qr.paintRgba(" in st and ".interpolation = .nearest, .format = .rgba_32" in st,
-        "only when LAN-bound, with a hint otherwise": "remote.bind_mode != .lan" in st
-            and "set Network below to LAN" in st,
+        "only when LAN-bound, with a hint otherwise": ("remote.bind_mode != .lan" in st
+            and "i18n.t(.web_qr_need_lan)" in st
+            and "set Network below to LAN" in _src("src/core/locales/en.zig")),
         "cached per url, not per frame": "std.hash.Wyhash.hash(0, u)" in st and "webui_qr_key" in st,
         "readme points at it": "From your phone" in readme and "scan the QR code" in readme,
     }
@@ -455,18 +456,20 @@ def test_desktop_webui_settings_tab():
     checks = {
         # A first-class sidebar destination, not a section inside another tab.
         "tab in enum": "WebUi" in st and "pub const SettingsTab = enum" in st,
-        "sidebar row": '.tab = .WebUi, .label = if (@import("builtin").os.tag == .ios) "Device sync" else "Web UI"' in sg,
-        "title + dispatch": '.tab = .WebUi, .label = if (@import("builtin").os.tag == .ios) "Device sync" else "Web UI"' in sg
+        "sidebar row": ('.tab = .WebUi, .key = if (@import("builtin").os.tag == .ios) .settings_tab_device_sync else .settings_tab_webui' in sg
+            and '.settings_tab_device_sync = "Device sync"' in _src("src/core/locales/en.zig")
+            and '.settings_tab_webui = "Web UI"' in _src("src/core/locales/en.zig")),
+        "title + dispatch": ('.tab = .WebUi, .key = if (@import("builtin").os.tag == .ios) .settings_tab_device_sync else .settings_tab_webui' in sg
             and ".WebUi => webui_tab.renderWebUiTab()" in sg
-            and "fn renderWebUiTab() void" in sg,
+            and "fn renderWebUiTab() void" in sg),
         "searchable": '.WebUi => &.{ "Web UI"' in sg,
         # The old toggle moved rather than being duplicated — two switches for
         # one server is how the two surfaces start disagreeing.
-        "not duplicated in Scripts": sg.count("toggleRow(@src(), \"Enable Web UI\"") == 1
+        "not duplicated in Scripts": sg.count("toggleRow(@src(), i18n.t(.web_enable)") == 1
             and "Web Remote Control" not in sg,
         # Every control the web Access page has, mirrored.
         "enable + open": "remote.start()" in sg and "remote.stop()" in sg
-            and "Open in Browser" in sg and "webUiUrl(remote.port" in sg,
+            and "i18n.t(.web_open_browser)" in sg and "webUiUrl(remote.port" in sg,
         "account ops": "auth_store.createFirstAdmin(" in sg and "auth_store.setPassword(" in sg
             and "auth_store.revokeAllSessions(null)" in sg,
         "token ops": "remote.tokenHex()" in sg and "remote.rotateToken()" in sg
@@ -474,9 +477,9 @@ def test_desktop_webui_settings_tab():
         # Single-select goes through the shared segmented control (themed,
         # keyboard-focusable) rather than hand-rolled buttons — see the theming
         # RULE in CLAUDE.md.
-        "bind + port": 'components.segment(@src(), &.{ "LAN", "This machine only" }' in sg
+        "bind + port": ('components.segment(@src(), &.{ i18n.t(.web_net_lan_opt), i18n.t(.web_net_local_opt) }' in sg
             and "remote.applyBinding(mode, remote.port)" in sg
-            and "access.parsePort(" in sg,
+            and "access.parsePort(" in sg),
         # Shared tested rules, not a re-implementation.
         "reuses pure rules": "access.checkPasswordChange(" in sg,
         # A password change must invalidate existing logins.
@@ -515,7 +518,8 @@ def test_webui_password_reset_usable():
         # Creation only on a genuinely empty install, matching /api/auth/register.
         "create only on first run": "} else if (users == 0) {" in sg
             and "auth_store.createFirstAdmin(uname, pw)" in sg,
-        "unknown name reports, never creates": 'No account named' in sg,
+        "unknown name reports, never creates": ('i18n.tf(&t_buf, .web_no_such_account_fmt,' in sg
+            and 'No account named' in _src("src/core/locales/en.zig")),
         # No mid-render return in the error path.
         "no mid-render return": "error.Db => \"Database error\",\n                });\n                return;" not in sg,
         # Reset still revokes, and still shares the tested rules.
@@ -1238,7 +1242,7 @@ def test_web_accessible_controls_and_zoom_reflow():
     boot = _src("web/js/boot.js")
     css = _src("web/styles/app.css")
     checks = {
-        "document language": '<html lang="en">' in html,
+        "document language": '<html lang="fr">' in html or '<html lang="en">' in html,
         "skip target": 'class="skip-link" href="#main-content"' in html,
         "seek name": 'id="seek" aria-label="Playback position"' in html,
         "volume name": 'id="vol" aria-label="Volume"' in html,
