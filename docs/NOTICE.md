@@ -46,6 +46,10 @@ and platform license terms.
 
 ## Attribution
 
+**JeremieTstream** is a French-first fork of **OpalPlayer** (`Opal`), originally
+created by **Palash Deb** (`@debpalash`, https://github.com/OpalPlayer/OpalPlayer)
+and licensed under **GPL-3.0**.
+
 Each component remains under its own license and copyright. Refer to the
 upstream projects for full license texts. Nothing in this NOTICE modifies the
 terms under which those components are distributed.

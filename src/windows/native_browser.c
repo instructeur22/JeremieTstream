@@ -139,6 +139,7 @@ static unsigned host_brush_rgb = 0xffffffffu;
 static SDL_EventFilter previous_event_filter;
 static void *previous_event_userdata;
 static int keyboard_filter_installed;
+static int stopping_text_input;
 static int com_ready;
 static volatile LONG sweeping[2];
 
@@ -954,7 +955,19 @@ static int browser_event_filter(void *unused, SDL_Event *event) {
     (void)unused;
     int keyboard = event->type == SDL_KEYDOWN || event->type == SDL_KEYUP || event->type == SDL_TEXTINPUT || event->type == SDL_TEXTEDITING;
     if (keyboard && native_window && (!event->key.windowID || event->key.windowID == SDL_GetWindowID(native_window)) && view && view->visible && opal_browser_has_focus()) {
-        if (SDL_IsTextInputActive()) { SDL_StopTextInput(); if (wake_ui) wake_ui(); }
+        /* Disable text events and guard against re-entrancy before calling
+         * SDL_StopTextInput(): sdl2-compat calls SDL3_StopTextInput() before
+         * clearing SDL_EVENT_TEXT_INPUT, and Windows IME_SendClearComposition()
+         * calls SDL_SendEditingText() before clearing its flag, which can
+         * otherwise recurse infinitely back into this filter. */
+        if (!stopping_text_input && SDL_IsTextInputActive()) {
+            stopping_text_input = 1;
+            (void)SDL_EventState(SDL_TEXTINPUT, SDL_DISABLE);
+            (void)SDL_EventState(SDL_TEXTEDITING, SDL_DISABLE);
+            SDL_StopTextInput();
+            stopping_text_input = 0;
+            if (wake_ui) wake_ui();
+        }
         return 0;
     }
     /* Clicking Opal's own controls takes keyboard focus back from the page;
