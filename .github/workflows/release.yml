@@ -562,20 +562,18 @@ jobs:
             || { echo "::error::engines/nova2.py missing from staging"; exit 1; }
           cp LICENSE docs/NOTICE.md staging/
           cat > staging/README.txt <<EOF
-          Opal ${VERSION} — portable Windows build (x86_64) — ALPHA
+          JeremieTstream ${VERSION} — build portable Windows (x86_64)
 
-          Windows support is alpha: it is the newest port and is not yet at
-          parity with macOS and Linux. Expect rough edges. Bug reports at
-          https://github.com/OpalPlayer/OpalPlayer/issues are what move it forward.
+          Fork francophone d'OpalPlayer (GPL-3.0, https://github.com/OpalPlayer/OpalPlayer).
+          Signalez les bugs sur : https://github.com/instructeur22/JeremieTstream/issues
 
-          Run opal.exe. Keep every DLL in this folder next to it — they are
-          the MSYS2/UCRT64 runtime (plus Microsoft's onnxruntime and the
-          VC++ runtime it needs) that the binary was built against.
+          Lancez opal.exe en gardant toutes les DLL dans ce dossier (runtime
+          MSYS2/UCRT64, Microsoft onnxruntime et runtime VC++).
 
-          Prefer a normal installer? Grab Opal-${VERSION}-windows-x86_64.msi
-          from the same release page (Start Menu shortcut included).
+          Vous préférez un installeur classique ? Téléchargez
+          JeremieTstream-${VERSION}-windows-x86_64.msi sur la même release.
 
-          https://github.com/OpalPlayer/OpalPlayer
+          https://github.com/instructeur22/JeremieTstream
           EOF
           echo "--- staged payload ---"
           ls -l staging/
@@ -692,7 +690,7 @@ jobs:
 
       - name: Package portable zip
         shell: pwsh
-        run: Compress-Archive -Path staging\* -DestinationPath "opal-${env:VERSION}-windows-x86_64.zip"
+        run: Compress-Archive -Path staging\* -DestinationPath "JeremieTstream-${env:VERSION}-windows-x86_64.zip"
 
       - name: Package MSI (WiX 3)
         shell: pwsh
@@ -724,7 +722,7 @@ jobs:
           # ICEs and validation needs an interactive session on some runners;
           # the produced MSI is unaffected.
           & "$wix\light.exe" -nologo -sval opal.wixobj harvest.wixobj `
-              -o "Opal-${env:VERSION}-windows-x86_64.msi"
+              -o "JeremieTstream-${env:VERSION}-windows-x86_64.msi"
           exit $LASTEXITCODE
 
       # The installer is itself a module SAC evaluates, and it is the first
@@ -747,7 +745,7 @@ jobs:
         if: env.SIGNING_ENABLED == 'true'
         shell: pwsh
         run: |
-          $msi = Get-ChildItem "Opal-*-windows-x86_64.msi" | Select-Object -First 1
+          $msi = Get-ChildItem "JeremieTstream-*-windows-x86_64.msi" | Select-Object -First 1
           $sig = Get-AuthenticodeSignature $msi.FullName
           if (-not $sig.SignerCertificate) {
             Write-Host "::error::$($msi.Name) is unsigned"
@@ -761,7 +759,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $name = "Opal-${env:VERSION}-windows-x86_64.msi"
+          $name = "JeremieTstream-${env:VERSION}-windows-x86_64.msi"
           gh release download $env:OPAL_RELEASE_TAG -R $env:GITHUB_REPOSITORY -p $name -p SHA256SUMS.txt -D previous
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $previous = (Resolve-Path "previous\$name").Path
@@ -772,17 +770,17 @@ jobs:
             $result = Start-Process msiexec.exe -ArgumentList "/i `"$installer`" /qn /norestart" -PassThru -Wait
             if ($result.ExitCode -notin 0, 3010) { throw "MSI install returned $($result.ExitCode)" }
           }
-          $installed = "$env:ProgramFiles\Opal\opal.exe"
+          $installed = "$env:ProgramFiles\JeremieTstream\opal.exe"
           if ((Get-FileHash $installed).Hash -ne (Get-FileHash staging\opal.exe).Hash) { throw 'Installed executable differs from the refreshed payload' }
-          $products = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'Opal' })
-          if ($products.Count -ne 1 -or $products[0].DisplayVersion -ne $env:VERSION) { throw 'Expected one Opal installation at the refreshed version' }
+          $products = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'JeremieTstream' })
+          if ($products.Count -ne 1 -or $products[0].DisplayVersion -ne $env:VERSION) { throw 'Expected one JeremieTstream installation at the refreshed version' }
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x86_64
           path: |
-            opal-*-windows-x86_64.zip
-            Opal-*-windows-x86_64.msi
+            JeremieTstream-*-windows-x86_64.zip
+            JeremieTstream-*-windows-x86_64.msi
           if-no-files-found: error
 
   # ── Browser extension (Opal Connect) ────────────────────────────────────
@@ -900,8 +898,8 @@ jobs:
             artifacts/opal-*-x86_64.pkg.tar.zst
             artifacts/Opal-*-x86_64.AppImage
             artifacts/opal-*-linux-x86_64.run
-            artifacts/opal-*-windows-x86_64.zip
-            artifacts/Opal-*-windows-x86_64.msi
+            artifacts/JeremieTstream-*-windows-x86_64.zip
+            artifacts/JeremieTstream-*-windows-x86_64.msi
             artifacts/opal-connect-*.zip
             artifacts/SHA256SUMS.txt
           body_path: RELEASE_NOTES.md
