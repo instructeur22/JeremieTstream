@@ -1,26 +1,23 @@
 <#
 .SYNOPSIS
-  Opal - official one-command installer / updater / uninstaller for Windows.
+  JeremieTstream - Windows installer / updater / uninstaller.
 
 .DESCRIPTION
-  install.sh is a POSIX sh script and is the wrong tool on Windows, so it refuses
-  to run there and tells you to go download the .msi by hand. This is the missing
-  half: the same one-command install, in the shell Windows actually has.
+  One-command install for JeremieTstream (French-first fork of OpalPlayer v0.9.10):
 
-    irm https://raw.githubusercontent.com/OpalPlayer/OpalPlayer/main/scripts/install.ps1 | iex
+    irm https://raw.githubusercontent.com/instructeur22/JeremieTstream/main/scripts/install.ps1 | iex
 
-  Every download is verified against the release's SHA256SUMS.txt, exactly as the
-  sh installer does.
+  Every download is verified against the release's SHA256SUMS.txt.
 
 .PARAMETER Command
   install (default) | update | uninstall | list-versions
 
 .PARAMETER Version
-  Pin a release, e.g. -Version v0.3.0. Defaults to the latest.
+  Pin a release tag, e.g. -Version v0.9.10-jt1. Defaults to the latest.
 
 .PARAMETER Portable
-  Unzip the portable build to %LOCALAPPDATA%\Programs\Opal instead of running the
-  .msi. No admin rights needed, nothing written to the registry.
+  Install the portable zip to %LOCALAPPDATA%\Programs\JeremieTstream (default
+  when no .msi is published for the release).
 #>
 [CmdletBinding()]
 param(
@@ -32,30 +29,27 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Repo = 'OpalPlayer/OpalPlayer'
+$Repo = 'instructeur22/JeremieTstream'
 $Api  = "https://api.github.com/repos/$Repo"
 $Dl   = "https://github.com/$Repo/releases/download"
 
-# Resolve the roots defensively. `Join-Path $env:APPDATA 'opal'` throws
-# "Cannot bind argument to parameter 'Path' because it is null" the moment APPDATA
-# is unset - and because these are top-level, that killed the ENTIRE script at load
-# time, including `list-versions`, which needs neither path.
+# Resolve the roots defensively when APPDATA / LOCALAPPDATA are unset.
 $AppDataRoot = if ($env:APPDATA)      { $env:APPDATA }
                elseif ($env:HOME)     { Join-Path $env:HOME '.config' }
                else                   { [System.IO.Path]::GetTempPath() }
 $LocalRoot   = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $AppDataRoot }
 
-$StateDir   = Join-Path $AppDataRoot 'opal'
+$StateDir   = Join-Path $AppDataRoot 'jeremietstream'
 $Receipt    = Join-Path $StateDir '.install-method'
-$PortableIn = Join-Path $LocalRoot (Join-Path 'Programs' 'Opal')
+$PortableIn = Join-Path $LocalRoot (Join-Path 'Programs' 'JeremieTstream')
 
-function Say  { param($m) Write-Host "> opal " -ForegroundColor Magenta -NoNewline; Write-Host $m }
-function Die  { param($m) Write-Host "x opal " -ForegroundColor Red -NoNewline; Write-Host $m; exit 1 }
+function Say  { param($m) Write-Host "> jeremietstream " -ForegroundColor Cyan -NoNewline; Write-Host $m }
+function Die  { param($m) Write-Host "x jeremietstream " -ForegroundColor Red -NoNewline; Write-Host $m; exit 1 }
 
 function Resolve-Version {
     if ($Version) { $v = $Version }
     else {
-        try { $v = (Invoke-RestMethod -Uri "$Api/releases/latest" -Headers @{ 'User-Agent' = 'opal-installer' }).tag_name }
+        try { $v = (Invoke-RestMethod -Uri "$Api/releases/latest" -Headers @{ 'User-Agent' = 'jeremietstream-installer' }).tag_name }
         catch { Die "could not resolve the latest release (rate limit? no network?)" }
     }
     if (-not $v.StartsWith('v')) { $v = "v$v" }
@@ -73,7 +67,7 @@ function Get-Asset {
     try { Invoke-WebRequest -Uri "$Dl/$Tag/$Asset" -OutFile $Dest -UseBasicParsing }
     catch { Die "download failed: $Asset" }
 
-    $sumsPath = Join-Path ([System.IO.Path]::GetTempPath()) 'opal-SHA256SUMS.txt'
+    $sumsPath = Join-Path ([System.IO.Path]::GetTempPath()) 'jeremietstream-SHA256SUMS.txt'
     try { Invoke-WebRequest -Uri "$Dl/$Tag/SHA256SUMS.txt" -OutFile $sumsPath -UseBasicParsing }
     catch { Say "warning: no SHA256SUMS.txt - skipping verification"; return }
 
@@ -95,15 +89,26 @@ function Write-Receipt {
 
 function Install-Opal {
     if ([System.Environment]::Is64BitOperatingSystem -eq $false) {
-        Die 'Opal ships 64-bit builds only'
+        Die 'JeremieTstream ships 64-bit builds only'
     }
     $tag = Resolve-Version
     $ver = $tag.TrimStart('v')
     $tmp = [System.IO.Path]::GetTempPath()
 
-    if ($Portable) {
-        # NB: the release names the zip lowercase 'opal-' but the msi 'Opal-'.
-        $asset = "opal-$ver-windows-x86_64.zip"
+    $msiAsset = "JeremieTstream-$ver-windows-x86_64.msi"
+    $usePortable = $Portable
+    if (-not $usePortable) {
+        try {
+            $rel = Invoke-RestMethod -Uri "$Api/releases/tags/$tag" -Headers @{ 'User-Agent' = 'jeremietstream-installer' }
+            $hasMsi = $rel.assets | Where-Object { $_.name -eq $msiAsset }
+            if (-not $hasMsi) { $usePortable = $true }
+        } catch {
+            $usePortable = $true
+        }
+    }
+
+    if ($usePortable) {
+        $asset = "JeremieTstream-$ver-windows-x86_64.zip"
         $zip   = Join-Path $tmp $asset
         Get-Asset -Tag $tag -Asset $asset -Dest $zip
 
@@ -118,11 +123,11 @@ function Install-Opal {
             Say "added $PortableIn to your PATH (restart the terminal)"
         }
         Write-Receipt -Method "portable:$PortableIn" -Tag $tag
-        Say "installed -> $PortableIn"
+        Say "installed -> $PortableIn (run opal.exe)"
         return
     }
 
-    $asset = "Opal-$ver-windows-x86_64.msi"
+    $asset = $msiAsset
     $msi   = Join-Path $tmp $asset
     Get-Asset -Tag $tag -Asset $asset -Dest $msi
 
@@ -132,11 +137,11 @@ function Install-Opal {
         Die "msiexec failed with exit code $($p.ExitCode) - try -Portable for a no-admin install"
     }
     Write-Receipt -Method 'msi' -Tag $tag
-    Say 'done - launch Opal from the Start menu'
+    Say 'done - launch JeremieTstream from the Start menu'
 }
 
 function Uninstall-Opal {
-    if (-not (Test-Path $Receipt)) { Die "no install receipt at $Receipt - was Opal installed by this script?" }
+    if (-not (Test-Path $Receipt)) { Die "no install receipt at $Receipt - was JeremieTstream installed by this script?" }
     $method = (Get-Content $Receipt -Raw).Split(' ')[0]
 
     if ($method -like 'portable:*') {
@@ -148,8 +153,8 @@ function Uninstall-Opal {
         Say "removed $dir"
     }
     elseif ($method -eq 'msi') {
-        $app = Get-WmiObject -Class Win32_Product -Filter "Name = 'Opal'" -ErrorAction SilentlyContinue
-        if (-not $app) { Die 'Opal is not registered with the Windows installer' }
+        $app = Get-WmiObject -Class Win32_Product -Filter "Name = 'JeremieTstream'" -ErrorAction SilentlyContinue
+        if (-not $app) { Die 'JeremieTstream is not registered with the Windows installer' }
         $app.Uninstall() | Out-Null
         Say 'uninstalled'
     }
@@ -159,7 +164,7 @@ function Uninstall-Opal {
 }
 
 function Get-Versions {
-    $rels = Invoke-RestMethod -Uri "$Api/releases" -Headers @{ 'User-Agent' = 'opal-installer' }
+    $rels = Invoke-RestMethod -Uri "$Api/releases" -Headers @{ 'User-Agent' = 'jeremietstream-installer' }
     Say 'released versions:'
     $rels | ForEach-Object { Write-Host "  $($_.tag_name)" }
 }
