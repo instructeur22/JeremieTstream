@@ -2,6 +2,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const icons = @import("icons");
 const components = @import("../components.zig");
+const i18n = @import("../../core/i18n.zig");
 const state = @import("../../core/state.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
@@ -19,14 +20,14 @@ pub fn renderScriptsTab() void {
     // ── SponsorBlock Master Toggle ──
     {
         const before = state.app.sponsorblock_enabled;
-        components.toggleRow(@src(), "SponsorBlock (YouTube)", "Auto-skip sponsor segments", &state.app.sponsorblock_enabled);
+        components.toggleRow(@src(), i18n.t(.scr_sb_toggle), i18n.t(.scr_sb_desc), &state.app.sponsorblock_enabled);
         if (state.app.sponsorblock_enabled != before) state.markConfigDirty();
     }
 
     // ── AI Backend picker ── (components.segment — the same single-select
     // grammar every other two-option setting uses; the old accent-text button
     // pair was one of four different pick-one idioms on this page)
-    settingRow("AI Backend", 71, @src());
+    settingRow(i18n.t(.scr_ai_backend), 71, @src());
     {
         const ai_server = @import("../../services/ai_server.zig");
         ai_server.checkPaths(); // lazy detection — idempotent; not run at boot
@@ -42,7 +43,7 @@ pub fn renderScriptsTab() void {
             }
         };
         if (ai_server.is_macos) {
-            const labels = [_][]const u8{ "Apple Intelligence", "Local LLM (Hugging Face)", "Cloud API" };
+            const labels = [_][]const u8{ i18n.t(.scr_ai_apple), i18n.t(.scr_ai_local), i18n.t(.scr_ai_cloud) };
             const sel: usize = switch (ai_server.backend_kind) {
                 .apfel => 0,
                 .gemma_llama => 1,
@@ -50,19 +51,19 @@ pub fn renderScriptsTab() void {
             };
             if (components.segment(@src(), &labels, sel)) |clicked| {
                 switch (clicked) {
-                    0 => set_backend.apply(.apfel, "AI backend: Apple Intelligence"),
-                    1 => set_backend.apply(.gemma_llama, "AI backend: Local LLM (Hugging Face)"),
-                    else => set_backend.apply(.cloud, "AI backend: Cloud API"),
+                    0 => set_backend.apply(.apfel, i18n.t(.scr_toast_apple)),
+                    1 => set_backend.apply(.gemma_llama, i18n.t(.scr_toast_local)),
+                    else => set_backend.apply(.cloud, i18n.t(.scr_toast_cloud)),
                 }
             }
         } else {
-            const labels = [_][]const u8{ "Local LLM (Hugging Face)", "Cloud API" };
+            const labels = [_][]const u8{ i18n.t(.scr_ai_local), i18n.t(.scr_ai_cloud) };
             const sel: usize = if (ai_server.backend_kind == .cloud) 1 else 0;
             if (components.segment(@src(), &labels, sel)) |clicked| {
                 if (clicked == 0)
-                    set_backend.apply(.gemma_llama, "AI backend: Local LLM (Hugging Face)")
+                    set_backend.apply(.gemma_llama, i18n.t(.scr_toast_local))
                 else
-                    set_backend.apply(.cloud, "AI backend: Cloud API");
+                    set_backend.apply(.cloud, i18n.t(.scr_toast_cloud));
             }
         }
     }
@@ -74,7 +75,7 @@ pub fn renderScriptsTab() void {
     {
         const ai_server = @import("../../services/ai_server.zig");
         if (ai_server.backend_kind == .cloud) {
-            _ = dvui.label(@src(), "Provider — key from .env", .{}, .{
+            dvui.labelNoFmt(@src(), i18n.t(.scr_cloud_header), .{}, .{
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
                 .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
             });
@@ -114,18 +115,18 @@ pub fn renderScriptsTab() void {
                     .expand = .horizontal,
                 });
                 if (have_key)
-                    components.statusPill("Key found", .success)
+                    components.statusPill(i18n.t(.scr_key_found), .success)
                 else
-                    components.statusPill("No key in .env", .info);
+                    components.statusPill(i18n.t(.scr_no_key_env), .info);
 
                 if (clicked_row and !sel) {
                     ai_server.cloud_provider_idx = i;
                     ai_server.resetDetection();
                     state.markConfigDirty();
                     if (have_key)
-                        state.showToast("Cloud provider selected")
+                        state.showToast(i18n.t(.scr_cloud_sel_ok))
                     else
-                        state.showToast("Selected — add its API key to .env to activate");
+                        state.showToast(i18n.t(.scr_cloud_sel_nokey));
                 }
             }
         }
@@ -137,7 +138,7 @@ pub fn renderScriptsTab() void {
     {
         const ai_server = @import("../../services/ai_server.zig");
         if (ai_server.backend_kind == .gemma_llama) {
-            _ = dvui.label(@src(), "Model — Hugging Face GGUF", .{}, .{
+            dvui.labelNoFmt(@src(), i18n.t(.scr_hf_header), .{}, .{
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
                 .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
             });
@@ -180,7 +181,7 @@ pub fn renderScriptsTab() void {
                     .expand = .horizontal,
                 });
                 if (have) {
-                    components.statusPill("Downloaded", .success);
+                    components.statusPill(i18n.t(.scr_downloaded), .success);
                 }
 
                 if (clicked_row and !sel) {
@@ -188,16 +189,16 @@ pub fn renderScriptsTab() void {
                     ai_server.selectModelByIndex(i);
                     state.markConfigDirty();
                     if (have)
-                        state.showToast("Model selected")
+                        state.showToast(i18n.t(.scr_model_sel_ok))
                     else
-                        state.showToast("Model selected — download below in AI panel");
+                        state.showToast(i18n.t(.scr_model_sel_dl));
                 }
             }
         }
     }
 
     // ── Watch Party ──
-    settingRow("Watch Party (LAN Sync)", 73, @src());
+    settingRow(i18n.t(.scr_party_title), 73, @src());
     {
         const party = @import("../../services/watch_party.zig");
         var status_buf: [64]u8 = undefined;
@@ -218,7 +219,7 @@ pub fn renderScriptsTab() void {
 
         if (party.role == .none) {
             // Host button — primary accent action.
-            if (dvui.button(@src(), "Host Party", .{}, .{
+            if (dvui.button(@src(), i18n.t(.scr_party_host), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
                 .border = dvui.Rect.all(0),
@@ -230,7 +231,7 @@ pub fn renderScriptsTab() void {
             }
 
             // Join input + button
-            _ = dvui.label(@src(), "Join:", .{}, .{
+            dvui.labelNoFmt(@src(), i18n.t(.scr_party_join_lbl), .{}, .{
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
                 .padding = .{ .x = theme.spacing.sm, .y = theme.spacing.xs, .w = theme.spacing.xxs, .h = theme.spacing.xs },
             });
@@ -250,7 +251,7 @@ pub fn renderScriptsTab() void {
             // The button popping in and out of existence reflowed the row on
             // the first keystroke, right where the user was typing.
             const join_ready = ip_len > 0;
-            const clicked_join = dvui.button(@src(), "Join", .{}, .{
+            const clicked_join = dvui.button(@src(), i18n.t(.scr_party_join), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                 .color_text = @import("../color_compat.zig").wrap(if (join_ready) theme.colors.text_primary else theme.colors.text_tertiary),
                 .border = dvui.Rect.all(0),
@@ -263,7 +264,7 @@ pub fn renderScriptsTab() void {
             }
         } else {
             // Leave button — danger as TEXT on a quiet fill (not a red box).
-            if (dvui.button(@src(), "Leave Party", .{}, .{
+            if (dvui.button(@src(), i18n.t(.scr_party_leave), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.danger),
                 .border = dvui.Rect.all(0),
@@ -279,7 +280,7 @@ pub fn renderScriptsTab() void {
         if (party.role != .none) {
             components.divider();
 
-            _ = dvui.label(@src(), "Chat", .{}, .{
+            dvui.labelNoFmt(@src(), i18n.t(.scr_party_chat), .{}, .{
                 .id_extra = 7400,
                 .color_text = @import("../color_compat.zig").wrap(labelText()),
                 .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.xs },
@@ -333,7 +334,7 @@ pub fn renderScriptsTab() void {
                 const chat_enter = te.enter_pressed;
                 te.deinit();
 
-                const clicked_send = dvui.button(@src(), "Send", .{}, .{
+                const clicked_send = dvui.button(@src(), i18n.t(.scr_party_send), .{}, .{
                     .id_extra = 7710,
                     .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                     .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -349,7 +350,7 @@ pub fn renderScriptsTab() void {
 
             // Sync URL button (host only) — secondary action, neutral fill.
             if (party.role == .host) {
-                if (dvui.button(@src(), "Sync Current Video to All", .{}, .{
+                if (dvui.button(@src(), i18n.t(.scr_party_sync_video), .{}, .{
                     .id_extra = 7720,
                     .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                     .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
@@ -370,10 +371,10 @@ pub fn renderScriptsTab() void {
     }
 
     // ── Installed Scripts ──
-    settingRow("Installed Scripts", 71, @src());
+    settingRow(i18n.t(.scr_installed_title), 71, @src());
 
     if (state.app.script_count == 0) {
-        _ = dvui.label(@src(), "No scripts found in the mpv or Opal scripts folder", .{}, .{
+        dvui.labelNoFmt(@src(), i18n.t(.scr_no_scripts), .{}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
             .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.sm },
         });
@@ -399,7 +400,7 @@ pub fn renderScriptsTab() void {
             // Compact chip toggle — same active grammar as iconButton (quiet
             // bg_elevated fill + accent text when on) instead of a bare text
             // link, with an explicit hover fill so it reads as clickable.
-            const toggle_label = if (enabled) "On" else "Off";
+            const toggle_label = if (enabled) i18n.t(.scr_on) else i18n.t(.scr_off);
             if (dvui.button(@src(), toggle_label, .{}, .{
                 .id_extra = i + 7000,
                 .color_fill = @import("../color_compat.zig").wrap(if (enabled) theme.colors.bg_elevated else theme.transparent),
@@ -424,8 +425,8 @@ pub fn renderScriptsTab() void {
     }
 
     // ── Recommended Scripts ──
-    settingRow("Recommended Scripts", 72, @src());
-    _ = dvui.label(@src(), "One-click install popular mpv scripts", .{}, .{
+    settingRow(i18n.t(.scr_rec_title), 72, @src());
+    dvui.labelNoFmt(@src(), i18n.t(.scr_rec_desc), .{}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.xs },
     });
@@ -450,15 +451,15 @@ pub fn renderScriptsTab() void {
 
         const install_state = scripts.installStatus(i);
         if (install_state == .downloading) {
-            components.statusPill("Downloading…", .info);
+            components.statusPill(i18n.t(.ai_downloading), .info);
             components.pollRefresh(100_000);
         } else if (installed) {
-            components.statusPill("Installed", .success);
+            components.statusPill(i18n.t(.ai_installed), .success);
         } else if (install_state == .failed) {
-            components.statusPill("Failed · see Logs", .warn);
+            components.statusPill(i18n.t(.net_install_failed), .warn);
         }
         if (!installed and install_state != .downloading) {
-            if (dvui.button(@src(), if (install_state == .failed) "Retry" else "Install", .{}, .{
+            if (dvui.button(@src(), if (install_state == .failed) i18n.t(.scr_retry) else i18n.t(.net_install), .{}, .{
                 .id_extra = i + 8100,
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
@@ -482,13 +483,13 @@ pub fn renderScriptsTab() void {
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         });
     }
-    _ = dvui.label(@src(), "Install procedure: curl -fLsS --max-time 15 -o <Opal scripts>/<filename> <curated HTTPS URL>; failed downloads are removed. No shell or private credentials.", .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
-    if (dvui.button(@src(), "View script installation logs", .{}, .{ .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated), .color_text = @import("../color_compat.zig").wrap(theme.colors.accent) })) {
+    dvui.labelNoFmt(@src(), i18n.t(.scr_install_note), .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
+    if (dvui.button(@src(), i18n.t(.scr_view_logs), .{}, .{ .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated), .color_text = @import("../color_compat.zig").wrap(theme.colors.accent) })) {
         state.navigateToTab(.Logs);
     }
 
     // Info footer
-    _ = dvui.label(@src(), "Scripts load on next player creation. Restart app to apply changes.", .{}, .{
+    dvui.labelNoFmt(@src(), i18n.t(.scr_footer), .{}, .{
         .id_extra = 8999,
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = theme.spacing.md, .w = 0, .h = 0 },

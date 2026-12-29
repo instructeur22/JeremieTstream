@@ -2,6 +2,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const icons = @import("icons");
 const components = @import("../components.zig");
+const i18n = @import("../../core/i18n.zig");
 const state = @import("../../core/state.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
@@ -15,7 +16,7 @@ const mutedText = settings.mutedText;
 /// into Settings without duplicating the page.
 pub fn renderAIContentBody() void {
     // ── Voice Backend ──
-    aiSectionWithIcon(icons.tvg.lucide.mic, "Voice Backend", "STT + TTS engine for mic / conversation mode", 24, @src());
+    aiSectionWithIcon(icons.tvg.lucide.mic, i18n.t(.ai_voice_title), i18n.t(.ai_voice_desc), 24, @src());
     {
         const vb = @import("../../services/voice_backend.zig");
         {
@@ -23,13 +24,13 @@ pub fn renderAIContentBody() void {
             defer choices.deinit();
             for (vb.allKinds(), 0..) |kind, i| {
                 const name = switch (kind) {
-                    .whisper_cpp_plus_say => "Whisper",
-                    .sherpa_onnx => "Sherpa ONNX",
-                    .apple_native => "Apple voice",
-                    .speaches => "Speaches",
-                    .mlx_whisper => "MLX Whisper",
-                    .parakeet_tdt_v2 => "Parakeet v2 · EN",
-                    .parakeet_tdt_v3 => "Parakeet v3",
+                    .whisper_cpp_plus_say => i18n.t(.ai_backend_whisper),
+                    .sherpa_onnx => i18n.t(.ai_backend_sherpa),
+                    .apple_native => i18n.t(.ai_backend_apple),
+                    .speaches => i18n.t(.ai_backend_speaches),
+                    .mlx_whisper => i18n.t(.ai_backend_mlx),
+                    .parakeet_tdt_v2 => i18n.t(.ai_backend_parakeet_v2),
+                    .parakeet_tdt_v3 => i18n.t(.ai_backend_parakeet_v3),
                 };
                 var wd: dvui.WidgetData = undefined;
                 if (dvui.button(@src(), name, .{}, .{
@@ -44,7 +45,7 @@ pub fn renderAIContentBody() void {
                     vb.active_kind = kind;
                     vb.voice_backend_explicit = true;
                     state.markConfigDirty();
-                    state.showToast("Voice backend changed");
+                    state.showToast(i18n.t(.ai_backend_changed));
                 }
                 components.tipId(@src(), wd, vb.backendFor(kind).name, i);
             }
@@ -63,22 +64,22 @@ pub fn renderAIContentBody() void {
             defer mlx_row.deinit();
 
             if (dep_status.mlx_whisper_model and dep_status.mlx_whisper_cli) {
-                components.statusPill("Ready", .success);
+                components.statusPill(i18n.t(.ai_ready), .success);
             } else if (deps.mlx_whisper_downloading) {
                 // Worker-written buffer — snapshot + validate so a torn multi-
                 // byte write ("Installing uv…") can't hand dvui invalid UTF-8.
                 const status_len = std.mem.indexOfScalar(u8, &deps.mlx_whisper_status, 0) orelse 0;
                 var status_snap: [128]u8 = undefined;
-                const status_txt = if (status_len > 0) @import("../../core/text.zig").safeUtf8Buf(deps.mlx_whisper_status[0..status_len], &status_snap) else "Setting up…";
+                const status_txt = if (status_len > 0) @import("../../core/text.zig").safeUtf8Buf(deps.mlx_whisper_status[0..status_len], &status_snap) else i18n.t(.ai_setting_up);
                 _ = dvui.label(@src(), "{s}", .{status_txt}, .{
                     .color_text = @import("../color_compat.zig").wrap(theme.colors.warning),
                     .gravity_y = 0.5,
                 });
                 components.pollRefresh(100_000);
             } else {
-                if (components.actionButton(@src(), "Set up (~1.6GB)", .primary, 4100)) {
+                if (components.actionButton(@src(), i18n.t(.ai_setup_mlx_btn), .primary, 4100)) {
                     deps.fetchMlxWhisperModelAsync();
-                    state.showToast("Setting up MLX Whisper (venv + model)…");
+                    state.showToast(i18n.t(.ai_setup_mlx_toast));
                 }
             }
         }
@@ -89,7 +90,7 @@ pub fn renderAIContentBody() void {
         const deps = @import("../../core/deps.zig");
         const vb = @import("../../services/voice_backend.zig");
         if (deps.check().sherpa_kokoro_model) {
-            aiSectionWithIcon(icons.tvg.lucide.@"audio-lines", "Kokoro Voice", "Pick a speaker ID from the Kokoro pack (0–53)", 18, @src());
+            aiSectionWithIcon(icons.tvg.lucide.@"audio-lines", i18n.t(.ai_kokoro_title), i18n.t(.ai_kokoro_desc), 18, @src());
             // Calm: spacing-only row, no card chrome. −/+ steppers are neutral
             // bg_elevated fills; Preview is the single accent affordance.
             var kcard = dvui.box(@src(), .{ .dir = .horizontal }, .{
@@ -138,7 +139,7 @@ pub fn renderAIContentBody() void {
                 var sp = dvui.box(@src(), .{}, .{ .expand = .horizontal });
                 sp.deinit();
             }
-            if (dvui.button(@src(), "Preview", .{}, .{
+            if (dvui.button(@src(), i18n.t(.ai_preview), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
                 .border = dvui.Rect.all(0),
@@ -147,7 +148,7 @@ pub fn renderAIContentBody() void {
                 .gravity_y = 0.5,
             })) {
                 const b = vb.active();
-                b.speak("Opal voice preview.");
+                b.speak(i18n.t(.ai_preview_spoken));
             }
         }
     }
@@ -160,16 +161,16 @@ pub fn renderAIContentBody() void {
     // Proactive Co-Watcher sensitivity — the AI may speak ONE short, spoiler-
     // safe remark about what is on screen when you pause or rewind in voice
     // mode. Quiet by default; this control just assigns the module var.
-    aiSectionWithIcon(icons.tvg.lucide.@"message-square-text", "Co-Watcher", "The AI comments while you watch (voice mode)", 60, @src());
+    aiSectionWithIcon(icons.tvg.lucide.@"message-square-text", i18n.t(.ai_cowatch_title), i18n.t(.ai_cowatch_desc), 60, @src());
 
-    _ = dvui.label(@src(), "AI comments on what you missed when you pause or rewind (voice mode)", .{}, .{
+    dvui.labelNoFmt(@src(), i18n.t(.ai_cowatch_note), .{}, .{
         .id_extra = 651,
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
     });
     {
         const co_watch = @import("../../services/co_watch.zig");
-        const cw_labels = [_][]const u8{ "Off", "Quiet", "Balanced", "Chatty" };
+        const cw_labels = [_][]const u8{ i18n.t(.ai_cowatch_off), i18n.t(.ai_cowatch_quiet), i18n.t(.ai_cowatch_balanced), i18n.t(.ai_cowatch_chatty) };
         const sel: usize = switch (co_watch.sensitivity) {
             .off => 0,
             .quiet => 1,
@@ -188,19 +189,19 @@ pub fn renderAIContentBody() void {
     }
 
     // Pointer to the single home of the language-learning controls.
-    _ = dvui.label(@src(), "Subtitle translation, ASR, dubbing, and TTS voice live in Settings › Language.", .{}, .{
+    dvui.labelNoFmt(@src(), i18n.t(.ai_lang_pointer), .{}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 },
     });
 
     // ── Models Management ──
-    aiSectionWithIcon(icons.tvg.lucide.@"hard-drive", "Models & Dependencies", "Install, update, or remove AI models", 80, @src());
+    aiSectionWithIcon(icons.tvg.lucide.@"hard-drive", i18n.t(.ai_models_title), i18n.t(.ai_models_desc), 80, @src());
     // Opens the "Setup" checklist modal on demand. This used to auto-pop at
     // first run; it now lives here so it never nags at startup.
     {
         var cl_row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm } });
         defer cl_row.deinit();
-        if (components.actionButton(@src(), "Open setup checklist…", .secondary, 4101)) state.app.deps_modal_open = true;
+        if (components.actionButton(@src(), i18n.t(.ai_open_checklist), .secondary, 4101)) state.app.deps_modal_open = true;
     }
     {
         const deps = @import("../../core/deps.zig");
@@ -208,23 +209,23 @@ pub fn renderAIContentBody() void {
         // Download sizes reflect the pinned upstream release assets.
         if (modelRow("Whisper Tiny (75MB)", icons.tvg.lucide.@"audio-waveform", ds.whisper_model, deps.whisper_model_downloading.load(.acquire), 5000, @src())) {
             deps.fetchWhisperModelAsync();
-            state.showToast("Downloading Whisper Tiny (75 MB)");
+            state.showToast(i18n.t(.ai_dl_whisper_toast));
         }
         if (modelRow("Sherpa STT (113MB)", icons.tvg.lucide.mic, ds.sherpa_model, deps.sherpa_model_downloading.load(.acquire), 5001, @src())) {
             deps.fetchSherpaWhisperAsync();
-            state.showToast("Downloading Sherpa STT (113 MB)");
+            state.showToast(i18n.t(.ai_dl_sherpa_toast));
         }
         if (modelRow("Piper TTS (64MB)", icons.tvg.lucide.@"volume-2", ds.sherpa_tts_model, deps.sherpa_tts_downloading.load(.acquire), 5002, @src())) {
             deps.fetchSherpaTtsAsync();
-            state.showToast("Downloading Piper TTS (64 MB)");
+            state.showToast(i18n.t(.ai_dl_piper_toast));
         }
         if (modelRow("Kokoro TTS (305MB)", icons.tvg.lucide.@"audio-lines", ds.sherpa_kokoro_model, deps.sherpa_kokoro_downloading.load(.acquire), 5003, @src())) {
             deps.fetchSherpaKokoroAsync();
-            state.showToast("Downloading Kokoro TTS (305 MB)");
+            state.showToast(i18n.t(.ai_dl_kokoro_toast));
         }
         if (modelRow("Stream ASR (296MB)", icons.tvg.lucide.radio, ds.sherpa_stream_model, deps.sherpa_stream_downloading.load(.acquire), 5004, @src())) {
             deps.fetchSherpaStreamAsync();
-            state.showToast("Downloading Stream ASR (296 MB)");
+            state.showToast(i18n.t(.ai_dl_stream_toast));
         }
         // MLX Whisper (~1.6GB): same card as every other model, with live status.
         {
@@ -233,11 +234,11 @@ pub fn renderAIContentBody() void {
             const st: ModelState = if (deps.mlx_whisper_downloading) blk: {
                 const slen = std.mem.indexOfScalar(u8, &deps.mlx_whisper_status, 0) orelse 0;
                 components.pollRefresh(100_000);
-                break :blk .{ .busy = if (slen > 0) @import("../../core/text.zig").safeUtf8Buf(deps.mlx_whisper_status[0..slen], &ssnap) else "Setting up…" };
-            } else if (mlx_installed) .installed else .{ .available = "Set up" };
+                break :blk .{ .busy = if (slen > 0) @import("../../core/text.zig").safeUtf8Buf(deps.mlx_whisper_status[0..slen], &ssnap) else i18n.t(.ai_setting_up) };
+            } else if (mlx_installed) .installed else .{ .available = i18n.t(.ai_setup_short) };
             if (modelCard("MLX Whisper (1.6GB)", icons.tvg.lucide.cpu, st, 5005, @src())) {
                 deps.fetchMlxWhisperModelAsync();
-                state.showToast("Setting up MLX Whisper (venv + model)…");
+                state.showToast(i18n.t(.ai_setup_mlx_toast));
             }
         }
 
@@ -247,22 +248,22 @@ pub fn renderAIContentBody() void {
         parakeetModelRow("Parakeet TDT 0.6B v2 · English (480MB)", ds.parakeet_v2_model, deps.parakeet_v2_downloading.load(.acquire), false, 5006);
         parakeetModelRow("Parakeet TDT 0.6B v3 · 25 languages (490MB)", ds.parakeet_v3_model, deps.parakeet_v3_downloading.load(.acquire), true, 5007);
     }
-    _ = dvui.label(@src(), "Model operation: HTTPS curl › verify staged download › extract (archive models). MLX Whisper also installs uv, a Python venv, and mlx-whisper.", .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
+    dvui.labelNoFmt(@src(), i18n.t(.ai_models_footer), .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
 }
 
 /// One NVIDIA Parakeet model row (needs the sherpa-onnx CLI, like the sherpa rows).
-fn parakeetModelRow(comptime name: []const u8, installed: bool, downloading: bool, v3: bool, id_extra: usize) void {
+fn parakeetModelRow(name: []const u8, installed: bool, downloading: bool, v3: bool, id_extra: usize) void {
     const deps = @import("../../core/deps.zig");
-    const st: ModelState = if (downloading) .{ .busy = "Downloading…" } else if (installed) .installed else .{ .available = "Download" };
+    const st: ModelState = if (downloading) .{ .busy = i18n.t(.ai_downloading) } else if (installed) .installed else .{ .available = i18n.t(.ai_download) };
     if (modelCard(name, icons.tvg.lucide.@"audio-waveform", st, id_extra, @src())) {
         deps.fetchParakeetAsync(v3);
-        state.showToast("Downloading Parakeet TDT — watch the row for progress");
+        state.showToast(i18n.t(.ai_dl_parakeet_toast));
     }
 }
 /// AI section header — the shared settings section label (uppercase,
 /// tertiary, quiet help toggle). The glyph is kept in the signature for the
 /// call sites but no longer drawn: section labels carry no icon or accent.
-fn aiSectionWithIcon(icon_data: anytype, comptime title: []const u8, comptime subtitle: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
+fn aiSectionWithIcon(icon_data: anytype, title: []const u8, subtitle: []const u8, id_extra: usize, src: std.builtin.SourceLocation) void {
     _ = icon_data;
     settings.sectionHeader(title, subtitle, id_extra + 900, src);
 }
@@ -275,8 +276,8 @@ const ModelState = union(enum) {
     available: []const u8,
 };
 
-fn modelRow(comptime name: []const u8, icon_data: anytype, installed: bool, downloading: bool, id_extra: usize, src: std.builtin.SourceLocation) bool {
-    const st: ModelState = if (downloading) .{ .busy = "Downloading…" } else if (installed) .installed else .{ .available = "Download" };
+fn modelRow(name: []const u8, icon_data: anytype, installed: bool, downloading: bool, id_extra: usize, src: std.builtin.SourceLocation) bool {
+    const st: ModelState = if (downloading) .{ .busy = i18n.t(.ai_downloading) } else if (installed) .installed else .{ .available = i18n.t(.ai_download) };
     return modelCard(name, icon_data, st, id_extra, src);
 }
 
@@ -315,7 +316,7 @@ fn modelCard(name: []const u8, icon_data: anytype, st: ModelState, id_extra: usi
     var status = dvui.box(src, .{ .dir = .horizontal }, .{ .id_extra = id_extra + 30, .gravity_y = 0.5 });
     defer status.deinit();
     switch (st) {
-        .installed => components.statusPill("Installed", .success),
+        .installed => components.statusPill(i18n.t(.ai_installed), .success),
         .busy => |text| {
             dvui.spinner(src, .{
                 .id_extra = id_extra + 40,

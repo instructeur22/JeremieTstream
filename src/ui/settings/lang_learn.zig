@@ -1,6 +1,8 @@
+const std = @import("std");
 const dvui = @import("dvui");
 const c = @import("../../core/c.zig");
 const components = @import("../components.zig");
+const i18n = @import("../../core/i18n.zig");
 const state = @import("../../core/state.zig");
 const theme = @import("../theme.zig");
 const settings = @import("../settings.zig");
@@ -15,7 +17,7 @@ pub fn renderLangLearnTab() void {
     // Language Learning Mode toggle — flips a bool then runs onToggle.
     {
         const before = state.app.lang_learn_enabled;
-        components.toggleRow(@src(), "Language Learning Mode", if (ios) "Tap subtitle words to hear them or save a flashcard" else "ASR + dubbing + translation while watching", &state.app.lang_learn_enabled);
+        components.toggleRow(@src(), i18n.t(.ll_mode), if (ios) i18n.t(.ll_mode_desc_ios) else i18n.t(.ll_mode_desc), &state.app.lang_learn_enabled);
         if (state.app.lang_learn_enabled != before) {
             const lang_learn = @import("../../services/lang_learn.zig");
             lang_learn.onToggle(state.app.lang_learn_enabled);
@@ -24,11 +26,23 @@ pub fn renderLangLearnTab() void {
     }
 
     // Subtitle Track Selector — stateless setter (issues mpv commands).
-    settingRow("Active Subtitle Track", 65, @src());
+    settingRow(i18n.t(.ll_active_sub), 65, @src());
     {
         if (state.app.active_player_idx < state.app.players.items.len) {
             const p = state.app.players.items[state.app.active_player_idx];
-            const track_labels = [_][]const u8{ "None", "Track 1", "Track 2", "Track 3", "Track 4", "Track 5" };
+            var t1_buf: [24]u8 = undefined;
+            var t2_buf: [24]u8 = undefined;
+            var t3_buf: [24]u8 = undefined;
+            var t4_buf: [24]u8 = undefined;
+            var t5_buf: [24]u8 = undefined;
+            const track_labels = [_][]const u8{
+                i18n.t(.ll_none),
+                i18n.tf(&t1_buf, .ll_track_n, &.{"1"}),
+                i18n.tf(&t2_buf, .ll_track_n, &.{"2"}),
+                i18n.tf(&t3_buf, .ll_track_n, &.{"3"}),
+                i18n.tf(&t4_buf, .ll_track_n, &.{"4"}),
+                i18n.tf(&t5_buf, .ll_track_n, &.{"5"}),
+            };
             // No persisted selection here — leave nothing highlighted.
             if (components.segment(@src(), &track_labels, track_labels.len)) |clicked| {
                 var cmd_buf: [64]u8 = undefined;
@@ -45,38 +59,38 @@ pub fn renderLangLearnTab() void {
                 state.markConfigDirty();
             }
         } else {
-            _ = dvui.label(@src(), "No active player", .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
+            dvui.labelNoFmt(@src(), i18n.t(.ll_no_player), .{}, .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary) });
         }
     }
 
     if (comptime ios) {
-        settingRow("Speech Speed", 62, @src());
+        settingRow(i18n.t(.ll_speech_speed), 62, @src());
         ttsSpeedSegment(0);
         return;
     }
 
     // Translation Target Language — segment.
-    settingRow("Translate To", 64, @src());
+    settingRow(i18n.t(.ll_translate_to), 64, @src());
     langSegment(&state.app.translate_lang_buf, &state.app.translate_lang_len, 200);
 
     // Translation toggle — pure bool flip.
     {
         const before = state.app.translate_enabled;
-        components.toggleRow(@src(), "Translation", "Enable subtitle translation", &state.app.translate_enabled);
+        components.toggleRow(@src(), i18n.t(.ll_translation), i18n.t(.ll_translation_desc), &state.app.translate_enabled);
         if (state.app.translate_enabled != before) state.markConfigDirty();
     }
 
     // ASR toggle — pure bool flip (hint shown inline).
     {
         const before = state.app.asr_enabled;
-        components.toggleRow(@src(), "Speech Recognition (ASR)", "Auto-transcribe audio when no subtitles available (Cohere 2B)", &state.app.asr_enabled);
+        components.toggleRow(@src(), i18n.t(.ll_asr), i18n.t(.ll_asr_desc), &state.app.asr_enabled);
         if (state.app.asr_enabled != before) state.markConfigDirty();
     }
 
     // Audio Dubbing toggle — bool flip + reset dub hash on enable.
     {
         const before = state.app.dubbing_enabled;
-        components.toggleRow(@src(), "Audio Dubbing", "Translate subtitles and speak via TTS (lowers video volume)", &state.app.dubbing_enabled);
+        components.toggleRow(@src(), i18n.t(.ll_dubbing), i18n.t(.ll_dubbing_desc), &state.app.dubbing_enabled);
         if (state.app.dubbing_enabled != before) {
             if (state.app.dubbing_enabled) state.app.dub_last_hash = 0;
             state.markConfigDirty();
@@ -84,15 +98,15 @@ pub fn renderLangLearnTab() void {
     }
 
     // Voice Selector — segment.
-    settingRow("TTS Voice", 61, @src());
+    settingRow(i18n.t(.ll_tts_voice), 61, @src());
     ttsVoiceSegment(0);
 
     // Speed Control — segment.
-    settingRow("Speech Speed", 62, @src());
+    settingRow(i18n.t(.ll_speech_speed), 62, @src());
     ttsSpeedSegment(0);
 
     // Server Status
-    settingRow("TTS Server", 63, @src());
+    settingRow(i18n.t(.ll_tts_server), 63, @src());
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -101,9 +115,9 @@ pub fn renderLangLearnTab() void {
         defer row.deinit();
 
         if (state.app.tts_server_ok) {
-            components.statusPill("Running", .success);
+            components.statusPill(i18n.t(.ll_running), .success);
         } else {
-            components.statusPill("Not running", .info);
+            components.statusPill(i18n.t(.ll_not_running), .info);
         }
 
         {
@@ -113,7 +127,7 @@ pub fn renderLangLearnTab() void {
 
         const lang_learn = @import("../../services/lang_learn.zig");
         if (!state.app.tts_server_ok) {
-            if (dvui.button(@src(), "Start Server", .{}, .{
+            if (dvui.button(@src(), i18n.t(.ll_start_server), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.accent),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.text_on_accent),
                 .border = dvui.Rect.all(0),
@@ -123,7 +137,7 @@ pub fn renderLangLearnTab() void {
                 lang_learn.startServer();
             }
         } else {
-            if (dvui.button(@src(), "Stop Server", .{}, .{
+            if (dvui.button(@src(), i18n.t(.ll_stop_server), .{}, .{
                 .color_fill = @import("../color_compat.zig").wrap(theme.colors.bg_elevated),
                 .color_text = @import("../color_compat.zig").wrap(theme.colors.danger),
                 .border = dvui.Rect.all(0),

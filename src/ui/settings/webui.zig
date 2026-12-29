@@ -1,6 +1,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const components = @import("../components.zig");
+const i18n = @import("../../core/i18n.zig");
 const paths = @import("../../core/paths.zig");
 const state = @import("../../core/state.zig");
 const theme = @import("../theme.zig");
@@ -97,7 +98,7 @@ fn renderPhoneQr() void {
     };
 
     if (remote.bind_mode != .lan) {
-        _ = dvui.label(@src(), "To open Opal on your phone, set Network below to LAN — a QR code to scan appears here.", .{}, note_opts);
+        dvui.labelNoFmt(@src(), i18n.t(.web_qr_need_lan), .{}, note_opts);
         return;
     }
     const ip = remote.lanIp();
@@ -107,7 +108,7 @@ fn renderPhoneQr() void {
     const url: ?[]const u8 = (if (has_setup) remote_url.webUiLanSetupUrl(ip, remote.port, &setup, &url_buf) else null) orelse
         remote_url.webUiLanUrl(ip, remote.port, &url_buf);
     const u = url orelse {
-        _ = dvui.label(@src(), "No LAN address found — connect this machine to Wi-Fi or Ethernet to pair a phone.", .{}, note_opts);
+        dvui.labelNoFmt(@src(), i18n.t(.web_qr_no_ip), .{}, note_opts);
         return;
     };
 
@@ -129,9 +130,9 @@ fn renderPhoneQr() void {
     }
 
     _ = dvui.label(@src(), "{s}", .{if (has_setup)
-        "Scan with your phone on the same network — it opens Opal and carries your one-time setup code."
+        i18n.t(.web_qr_scan_setup)
     else
-        "Scan with your phone on the same network to open Opal's web remote."}, note_opts);
+        i18n.t(.web_qr_scan)}, note_opts);
     if (webui_qr_tex) |tex| {
         _ = dvui.image(@src(), .{ .source = .{ .texture = tex } }, .{
             .min_size_content = .{ .w = 184, .h = 184 },
@@ -159,36 +160,36 @@ fn renderAgentAccess() void {
     const setup = @import("../../services/agent_setup_pure.zig");
     const io_g = @import("../../core/io_global.zig");
 
-    _ = dvui.label(@src(), "Let coding agents search, play and manage downloads through Opal. Agents connect with the opal-mcp program; it only talks to this machine unless the Web UI is shared on your network.", .{}, .{
+    dvui.labelNoFmt(@src(), i18n.t(.web_agent_intro), .{}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
     });
 
     const before = state.app.web_remote_enabled;
     const hint: []const u8 = if (!state.app.web_remote_enabled)
-        "Off"
+        i18n.t(.net_off)
     else if (remote.bind_mode == .lan)
-        "On, but the API is also reachable on your network"
+        i18n.t(.web_agent_hint_lan)
     else
-        "On, this computer only";
-    components.toggleRow(@src(), "Allow coding agents", hint, &state.app.web_remote_enabled);
+        i18n.t(.web_agent_hint_local);
+    components.toggleRow(@src(), i18n.t(.web_agent_allow), hint, &state.app.web_remote_enabled);
     if (state.app.web_remote_enabled != before) {
         state.markConfigDirty();
         if (state.app.web_remote_enabled) {
             remote.start();
-            state.showToast("Agent access on");
+            state.showToast(i18n.t(.web_agent_on));
         } else {
             remote.stop();
-            state.showToast("Agent access off");
+            state.showToast(i18n.t(.web_agent_off));
         }
     }
 
     {
         const follow_before = state.app.wanted_follow_tv;
-        components.toggleRow(@src(), "Follow tracked shows", "Download the newest aired episode of each show you track, automatically", &state.app.wanted_follow_tv);
+        components.toggleRow(@src(), i18n.t(.web_follow_tv), i18n.t(.web_follow_tv_desc), &state.app.wanted_follow_tv);
         if (state.app.wanted_follow_tv != follow_before) {
             @import("../../services/wanted.zig").setFollowTv(state.app.wanted_follow_tv);
-            state.showToast(if (state.app.wanted_follow_tv) "Following tracked shows" else "Stopped following shows");
+            state.showToast(if (state.app.wanted_follow_tv) i18n.t(.web_follow_tv_on) else i18n.t(.web_follow_tv_off));
         }
     }
 
@@ -196,46 +197,46 @@ fn renderAgentAccess() void {
         const ask_before = state.app.ask_enabled;
         const ask_agent = @import("../../services/ask.zig").installedAgent();
         const ask_hint: []const u8 = if (ask_agent == null)
-            "Needs Claude Code or Codex on your PATH. Questions typed with > or ending in ? are answered by your coding agent using Opal's tools; downloads only start when you click a button. Uses your agent credit, up to 25 cents per question, within the operator's daily limit"
+            i18n.t(.web_ask_hint_none)
         else if (ask_agent.? == .codex)
-            "Questions typed with > or ending in ? are answered by Codex using Opal's tools; downloads only start when you click a button. Counted at 25 cents per question against the operator's daily limit"
+            i18n.t(.web_ask_hint_codex)
         else
-            "Questions typed with > or ending in ? are answered by Claude Code using Opal's tools; downloads only start when you click a button. Uses your agent credit, up to 25 cents per question, within the operator's daily limit";
-        components.toggleRow(@src(), "Ask Opal (uses your coding agent)", ask_hint, &state.app.ask_enabled);
+            i18n.t(.web_ask_hint_claude);
+        components.toggleRow(@src(), i18n.t(.web_ask_title), ask_hint, &state.app.ask_enabled);
         if (state.app.ask_enabled != ask_before) {
             state.markConfigDirty();
-            state.showToast(if (state.app.ask_enabled) "Ask Opal on" else "Ask Opal off");
+            state.showToast(if (state.app.ask_enabled) i18n.t(.web_ask_on) else i18n.t(.web_ask_off));
         }
         if (state.app.ask_enabled) {
             const fast_before = state.app.ask_fast;
-            components.toggleRow(@src(), "Fast answers (Claude Haiku)", "Cheaper and quicker, a little less careful with tools. Off uses Claude Sonnet. Codex uses its own default model", &state.app.ask_fast);
+            components.toggleRow(@src(), i18n.t(.web_ask_fast), i18n.t(.web_ask_fast_desc), &state.app.ask_fast);
             if (state.app.ask_fast != fast_before) state.markConfigDirty();
         }
     }
 
     {
         const op_before = state.app.operator_enabled;
-        components.toggleRow(@src(), "Background operator", "Lets Opal quietly ask a coding agent to fix problems it cannot solve alone: other titles for a wanted item, a moved source address. Uses your agent credit within a daily limit; changes to sources wait for your approval", &state.app.operator_enabled);
+        components.toggleRow(@src(), i18n.t(.web_op_title), i18n.t(.web_op_desc), &state.app.operator_enabled);
         if (state.app.operator_enabled != op_before) {
             @import("../../services/operator.zig").setEnabled(state.app.operator_enabled);
-            state.showToast(if (state.app.operator_enabled) "Background operator on" else "Background operator off");
+            state.showToast(if (state.app.operator_enabled) i18n.t(.web_op_on) else i18n.t(.web_op_off));
         }
         if (state.app.operator_enabled) {
             const picks_before = state.app.operator_picks_enabled;
-            components.toggleRow(@src(), "Use my watch history for picks", "Sends the titles (never file paths) of what you recently watched, favourited or follow to your coding agent, once a day, to fill the Home row \"Picked for you\". Every recommendation is checked against a real catalogue before it is shown. Off by default", &state.app.operator_picks_enabled);
+            components.toggleRow(@src(), i18n.t(.web_op_picks), i18n.t(.web_op_picks_desc), &state.app.operator_picks_enabled);
             if (state.app.operator_picks_enabled != picks_before) {
                 state.markConfigDirty();
-                state.showToast(if (state.app.operator_picks_enabled) "Picks will use your watch history" else "Picks no longer use your watch history");
+                state.showToast(if (state.app.operator_picks_enabled) i18n.t(.web_op_picks_on) else i18n.t(.web_op_picks_off));
             }
         }
     }
 
     {
         const tasks_before = state.app.agent_tasks_enabled;
-        components.toggleRow(@src(), "Run scheduled agent tasks", "Lets saved prompts run a coding agent on a timer, unattended. Uses your agent credit; each task has a daily cap", &state.app.agent_tasks_enabled);
+        components.toggleRow(@src(), i18n.t(.web_tasks_title), i18n.t(.web_tasks_desc), &state.app.agent_tasks_enabled);
         if (state.app.agent_tasks_enabled != tasks_before) {
             @import("../../services/agent_tasks.zig").setMasterEnabled(state.app.agent_tasks_enabled);
-            state.showToast(if (state.app.agent_tasks_enabled) "Scheduled agent tasks on" else "Scheduled agent tasks off");
+            state.showToast(if (state.app.agent_tasks_enabled) i18n.t(.web_tasks_on) else i18n.t(.web_tasks_off));
         }
     }
 
@@ -255,27 +256,27 @@ fn renderAgentAccess() void {
     });
     defer row.deinit();
     var text_buf: [768]u8 = undefined;
-    if (components.actionButton(@src(), "Copy Claude Code command", .primary, 9301)) {
+    if (components.actionButton(@src(), i18n.t(.web_copy_claude), .primary, 9301)) {
         if (setup.claudeCommand(&text_buf, mcp_path)) |t| {
             dvui.clipboardTextSet(t);
-            state.showToast("Run it in a terminal to add Opal to Claude Code");
-        } else state.showToast("Install path has a quote; use the JSON config");
+            state.showToast(i18n.t(.web_claude_copied));
+        } else state.showToast(i18n.t(.web_claude_quote_err));
     }
-    if (components.actionButton(@src(), "Copy Codex config", .secondary, 9302)) {
+    if (components.actionButton(@src(), i18n.t(.web_copy_codex), .secondary, 9302)) {
         if (setup.codexToml(&text_buf, mcp_path)) |t| {
             dvui.clipboardTextSet(t);
-            state.showToast("Paste into ~/.codex/config.toml");
+            state.showToast(i18n.t(.web_codex_copied));
         }
     }
-    if (components.actionButton(@src(), "Copy JSON config", .secondary, 9303)) {
+    if (components.actionButton(@src(), i18n.t(.web_copy_json), .secondary, 9303)) {
         if (setup.jsonConfig(&text_buf, mcp_path)) |t| {
             dvui.clipboardTextSet(t);
-            state.showToast("MCP config copied");
+            state.showToast(i18n.t(.web_json_copied));
         }
     }
 
     if (builtin_os_linux) {
-        _ = dvui.label(@src(), "Open an agent in your terminal, already connected to Opal:", .{}, .{
+        dvui.labelNoFmt(@src(), i18n.t(.web_launch_intro), .{}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.xxs },
         });
@@ -286,8 +287,8 @@ fn renderAgentAccess() void {
         defer launch_row.deinit();
         const launcher = @import("../../services/agent_launch.zig");
         inline for (.{ launcher.Agent.claude, launcher.Agent.codex, launcher.Agent.gemini }, 0..) |agent, i| {
-            var label_buf: [48]u8 = undefined;
-            const label = std.fmt.bufPrint(&label_buf, "Launch {s}", .{agent.title()}) catch "Launch";
+            var label_buf: [64]u8 = undefined;
+            const label = i18n.tf(&label_buf, .web_launch_fmt, &.{agent.title()});
             if (components.actionButton(@src(), label, .secondary, 9310 + i)) {
                 state.showToast(launcher.launch(agent).message());
             }
@@ -297,13 +298,14 @@ fn renderAgentAccess() void {
     var cfg_buf: [512]u8 = undefined;
     var audit_buf: [640]u8 = undefined;
     if (setup.auditLogPath(&audit_buf, paths.configDir(&cfg_buf))) |audit| {
-        _ = dvui.label(@src(), "Every agent call is logged to {s}", .{audit}, .{
+        var log_msg_buf: [720]u8 = undefined;
+        _ = dvui.label(@src(), "{s}", .{i18n.tf(&log_msg_buf, .web_audit_fmt, &.{audit})}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
         });
-        if (components.actionButton(@src(), "Copy log path", .secondary, 9304)) {
+        if (components.actionButton(@src(), i18n.t(.web_copy_log), .secondary, 9304)) {
             dvui.clipboardTextSet(audit);
-            state.showToast("Audit log path copied");
+            state.showToast(i18n.t(.web_log_copied));
         }
     }
 }
@@ -323,13 +325,13 @@ fn renderBrowserLink() void {
     });
     defer card.deinit();
 
-    components.sectionHeader("Browser");
-    _ = dvui.label(@src(), "Pair your own browser with the Opal Connect extension. It finds the real stream behind a page and plays it here with the right Referer. A paired browser can only send streams to Opal; it cannot change settings, downloads or sources.", .{}, .{
+    components.sectionHeader(i18n.t(.web_browser_card));
+    dvui.labelNoFmt(@src(), i18n.t(.web_browser_intro), .{}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
     });
     if (!state.app.web_remote_enabled) {
-        _ = dvui.label(@src(), "The extension reaches Opal through its local API: turn on \"Allow coding agents\" above first.", .{}, .{
+        dvui.labelNoFmt(@src(), i18n.t(.web_browser_need_api), .{}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.warning),
             .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
         });
@@ -348,7 +350,12 @@ fn renderBrowserLink() void {
             .font = big,
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xxs },
         });
-        _ = dvui.label(@src(), "Enter this code in the extension's setup page. Expires in {d}:{d:0>2}. Five wrong tries cancel it.", .{ @as(u32, @intCast(@divTrunc(view.remaining, 60))), @as(u32, @intCast(@mod(view.remaining, 60))) }, .{
+        var min_buf: [8]u8 = undefined;
+        var sec_buf: [8]u8 = undefined;
+        var hint_buf: [160]u8 = undefined;
+        const min_str = std.fmt.bufPrint(&min_buf, "{d}", .{@as(u32, @intCast(@divTrunc(view.remaining, 60)))}) catch "0";
+        const sec_str = std.fmt.bufPrint(&sec_buf, "{d:0>2}", .{@as(u32, @intCast(@mod(view.remaining, 60)))}) catch "00";
+        _ = dvui.label(@src(), "{s}", .{i18n.tf(&hint_buf, .web_browser_code_hint, &.{ min_str, sec_str })}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
         });
@@ -360,10 +367,10 @@ fn renderBrowserLink() void {
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
         });
         defer prow.deinit();
-        if (components.actionButton(@src(), if (view.active) "New code" else "Pair a browser", .primary, 9330)) {
-            if (!link.startPairing()) state.showToast("No entropy source: could not make a code");
+        if (components.actionButton(@src(), if (view.active) i18n.t(.web_browser_new_code) else i18n.t(.web_browser_pair), .primary, 9330)) {
+            if (!link.startPairing()) state.showToast(i18n.t(.web_browser_no_entropy));
         }
-        if (view.active and components.actionButton(@src(), "Cancel", .secondary, 9331)) link.cancelPairing();
+        if (view.active and components.actionButton(@src(), i18n.t(.web_browser_cancel), .secondary, 9331)) link.cancelPairing();
     }
 
     // The second consent for the "Share this page" button in the extension: a page
@@ -371,10 +378,10 @@ fn renderBrowserLink() void {
     // this is on. Only this switch changes it; no route and no tool can.
     {
         const before = state.app.browser_share_agents;
-        components.toggleRow(@src(), "Let agents read shared pages", "Agents can read the title, text and detected streams of a page you share from your browser, and play those streams. Off by default. The text is untrusted: agents are told so", &state.app.browser_share_agents);
+        components.toggleRow(@src(), i18n.t(.web_share_pages), i18n.t(.web_share_pages_desc), &state.app.browser_share_agents);
         if (state.app.browser_share_agents != before) {
             state.markConfigDirty();
-            state.showToast(if (state.app.browser_share_agents) "Agents can read pages you share" else "Agents can no longer read shared pages");
+            state.showToast(if (state.app.browser_share_agents) i18n.t(.web_share_pages_on) else i18n.t(.web_share_pages_off));
         }
     }
 
@@ -382,23 +389,23 @@ fn renderBrowserLink() void {
     // extension (it asks for the optional tabs permission when they turn it on there).
     {
         const before = state.app.browser_share_tabs;
-        components.toggleRow(@src(), "Share tab list with agents", "Agents can see the titles and sites (host and path, never the full address) of the tabs open in a paired browser, but only if you also allow it in the Opal Connect panel. Off by default. Tab titles are untrusted text: agents are told so", &state.app.browser_share_tabs);
+        components.toggleRow(@src(), i18n.t(.web_share_tabs), i18n.t(.web_share_tabs_desc), &state.app.browser_share_tabs);
         if (state.app.browser_share_tabs != before) {
             state.markConfigDirty();
-            state.showToast(if (state.app.browser_share_tabs) "Agents can see your tab list once the browser allows it" else "Agents can no longer see your tabs");
+            state.showToast(if (state.app.browser_share_tabs) i18n.t(.web_share_tabs_on) else i18n.t(.web_share_tabs_off));
         }
     }
 
     var rows: [link_pure.MAX_LINKS]link.Link = undefined;
     const n = link.list(&rows);
     if (n == 0) {
-        _ = dvui.label(@src(), "No paired browsers.", .{}, .{
+        dvui.labelNoFmt(@src(), i18n.t(.web_no_browsers), .{}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xs },
         });
         return;
     }
-    _ = dvui.label(@src(), "Paired browsers", .{}, .{
+    dvui.labelNoFmt(@src(), i18n.t(.web_paired_browsers), .{}, .{
         .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xxs },
     });
@@ -410,20 +417,25 @@ fn renderBrowserLink() void {
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xxs },
         });
         defer line.deinit();
-        var seen_buf: [48]u8 = undefined;
+        var num_buf: [16]u8 = undefined;
+        var seen_buf: [64]u8 = undefined;
         const ago = now - row.last_seen;
         const seen: []const u8 = if (ago < 90)
-            "active now"
-        else if (ago < 3600)
-            std.fmt.bufPrint(&seen_buf, "seen {d} min ago", .{@divTrunc(ago, 60)}) catch ""
-        else if (ago < 86400)
-            std.fmt.bufPrint(&seen_buf, "seen {d} h ago", .{@divTrunc(ago, 3600)}) catch ""
-        else
-            std.fmt.bufPrint(&seen_buf, "seen {d} d ago", .{@divTrunc(ago, 86400)}) catch "";
+            i18n.t(.web_active_now)
+        else if (ago < 3600) blk: {
+            const v = std.fmt.bufPrint(&num_buf, "{d}", .{@divTrunc(ago, 60)}) catch "0";
+            break :blk i18n.tf(&seen_buf, .web_seen_min, &.{v});
+        } else if (ago < 86400) blk: {
+            const v = std.fmt.bufPrint(&num_buf, "{d}", .{@divTrunc(ago, 3600)}) catch "0";
+            break :blk i18n.tf(&seen_buf, .web_seen_h, &.{v});
+        } else blk: {
+            const v = std.fmt.bufPrint(&num_buf, "{d}", .{@divTrunc(ago, 86400)}) catch "0";
+            break :blk i18n.tf(&seen_buf, .web_seen_d, &.{v});
+        };
         // Button first: a label that expands to the row's width would push it
         // out of view in a narrow window.
-        if (components.actionButton(@src(), "Revoke", .danger, 9340 + i)) {
-            if (link.revoke(row.id)) state.showToast("Browser revoked: it can no longer reach Opal");
+        if (components.actionButton(@src(), i18n.t(.web_revoke), .danger, 9340 + i)) {
+            if (link.revoke(row.id)) state.showToast(i18n.t(.web_revoked_toast));
         }
         _ = dvui.label(@src(), "{s} ({s}), {s}", .{ row.labelSlice(), row.browserSlice(), seen }, .{
             .id_extra = i,
@@ -442,29 +454,29 @@ pub fn renderWebUiTab() void {
     const ios = @import("builtin").os.tag == .ios;
     if (ios) {
         renderDeviceSyncSection();
-        components.bodyText(@src(), "Web UI runs while Opal is open. Choose LAN access only on a trusted network.", theme.colors.text_secondary);
+        components.bodyText(@src(), i18n.t(.web_sync_ios_note), theme.colors.text_secondary);
     }
     // ── Server ──
-    settingRow("Web UI Server", 90, @src());
+    settingRow(i18n.t(.web_server_title), 90, @src());
     {
         var hint_buf: [96]u8 = undefined;
-        const hint: []const u8 = if (!state.app.web_remote_enabled) "Off" else blk: {
+        const hint: []const u8 = if (!state.app.web_remote_enabled) i18n.t(.net_off) else blk: {
             const ip = remote.lanIp();
             break :blk if (ip.len > 0)
-                (std.fmt.bufPrint(&hint_buf, "http://{s}:{d}", .{ ip, remote.port }) catch "on")
+                (std.fmt.bufPrint(&hint_buf, "http://{s}:{d}", .{ ip, remote.port }) catch i18n.t(.web_on))
             else
-                "on";
+                i18n.t(.web_on);
         };
         const before = state.app.web_remote_enabled;
-        components.toggleRow(@src(), "Enable Web UI", hint, &state.app.web_remote_enabled);
+        components.toggleRow(@src(), i18n.t(.web_enable), hint, &state.app.web_remote_enabled);
         if (state.app.web_remote_enabled != before) {
             state.markConfigDirty(); // persisted (web_remote) — survives restarts
             if (state.app.web_remote_enabled) {
                 remote.start();
-                state.showToast("Web UI started");
+                state.showToast(i18n.t(.web_started_toast));
             } else {
                 remote.stop();
-                state.showToast("Web UI stopped");
+                state.showToast(i18n.t(.web_stopped_toast));
             }
         }
 
@@ -474,7 +486,7 @@ pub fn renderWebUiTab() void {
                 .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.sm },
             });
             defer row.deinit();
-            if (components.actionButton(@src(), "Open in Browser", .primary, 9001)) {
+            if (components.actionButton(@src(), i18n.t(.web_open_browser), .primary, 9001)) {
                 var url_buf: [160]u8 = undefined;
                 const remote_url = @import("../../services/remote_url_pure.zig");
                 var setup: [remote.SETUP_TOKEN_HEX_LEN]u8 = undefined;
@@ -484,7 +496,7 @@ pub fn renderWebUiTab() void {
                     remote_url.webUiUrl(remote.port, &url_buf);
                 if (url) |u| openExternal(u);
             }
-            if (components.actionButton(@src(), "Copy Address", .secondary, 9002)) {
+            if (components.actionButton(@src(), i18n.t(.web_copy_addr), .secondary, 9002)) {
                 var addr_buf: [96]u8 = undefined;
                 const ip = remote.lanIp();
                 const addr = if (ip.len > 0)
@@ -492,23 +504,26 @@ pub fn renderWebUiTab() void {
                 else
                     (std.fmt.bufPrint(&addr_buf, "http://127.0.0.1:{d}", .{remote.port}) catch "");
                 dvui.clipboardTextSet(addr);
-                state.showToast("Address copied");
+                state.showToast(i18n.t(.web_addr_copied));
             }
         }
         if (state.app.web_remote_enabled) renderPhoneQr();
     }
 
     // ── Account ──
-    settingRow("Account", 91, @src());
+    settingRow(i18n.t(.web_account_title), 91, @src());
     {
-        var status_buf: [96]u8 = undefined;
+        var u_buf: [16]u8 = undefined;
+        var s_buf: [16]u8 = undefined;
+        var status_buf: [128]u8 = undefined;
         const users = auth_store.userCount();
         const status = if (users == 0)
-            "No account yet — set one here, or create it on first visit."
-        else
-            (std.fmt.bufPrint(&status_buf, "{d} account(s) · {d} signed-in device(s)", .{
-                users, auth_store.liveSessionCount(),
-            }) catch "");
+            i18n.t(.web_no_account)
+        else blk: {
+            const us = std.fmt.bufPrint(&u_buf, "{d}", .{users}) catch "0";
+            const ss = std.fmt.bufPrint(&s_buf, "{d}", .{auth_store.liveSessionCount()}) catch "0";
+            break :blk i18n.tf(&status_buf, .web_accounts_fmt, &.{ us, ss });
+        };
         _ = dvui.label(@src(), "{s}", .{status}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
@@ -522,9 +537,9 @@ pub fn renderWebUiTab() void {
             if (auth_store.firstUsername(webui_user_buf[0 .. webui_user_buf.len - 1])) |n|
                 webui_user_buf[n.len] = 0;
         }
-        _ = webuiAccountField("Username", &webui_user_buf, false, 9101);
-        _ = webuiAccountField("New password (8+ characters)", &webui_pw_buf, true, 9102);
-        const enter_submitted = webuiAccountField("Confirm password", &webui_pw2_buf, true, 9103);
+        _ = webuiAccountField(i18n.t(.net_username), &webui_user_buf, false, 9101);
+        _ = webuiAccountField(i18n.t(.web_pw_new), &webui_pw_buf, true, 9102);
+        const enter_submitted = webuiAccountField(i18n.t(.web_pw_confirm), &webui_pw2_buf, true, 9103);
 
         var brow = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .expand = .horizontal,
@@ -532,7 +547,7 @@ pub fn renderWebUiTab() void {
         });
         defer brow.deinit();
 
-        const button_submitted = components.actionButton(@src(), if (users == 0) "Create Account" else "Set Password", .primary, 9003);
+        const button_submitted = components.actionButton(@src(), if (users == 0) i18n.t(.web_create_account) else i18n.t(.web_set_pw), .primary, 9003);
         if (button_submitted or enter_submitted) {
             const uname = webui_user_buf[0..zLen(&webui_user_buf)];
             const pw = webui_pw_buf[0..zLen(&webui_pw_buf)];
@@ -541,7 +556,7 @@ pub fn renderWebUiTab() void {
             // is empty because the desktop is the recovery path (see header).
             const verdict = access.checkPasswordChange("", pw, pw2);
             if (uname.len == 0) {
-                setWebUiAccountStatus("Enter a username", false);
+                setWebUiAccountStatus(i18n.t(.web_err_username), false);
             } else if (verdict != .ok) {
                 setWebUiAccountStatus(verdict.message(), false);
             } else if (auth_store.userIdByName(uname)) |uid| {
@@ -549,30 +564,32 @@ pub fn renderWebUiTab() void {
                     // A password change that left old logins alive would not
                     // actually revoke anything.
                     const dropped = auth_store.revokeAllSessions(null);
-                    var t_buf: [64]u8 = undefined;
-                    setWebUiAccountStatus(std.fmt.bufPrint(&t_buf, "Password changed · {d} device(s) signed out", .{dropped}) catch "Password changed", true);
+                    var d_buf: [16]u8 = undefined;
+                    var t_buf: [128]u8 = undefined;
+                    const ds = std.fmt.bufPrint(&d_buf, "{d}", .{dropped}) catch "0";
+                    setWebUiAccountStatus(i18n.tf(&t_buf, .web_pw_changed_fmt, &.{ds}), true);
                     @memset(&webui_pw_buf, 0);
                     @memset(&webui_pw2_buf, 0);
-                } else setWebUiAccountStatus("Password was not changed", false);
+                } else setWebUiAccountStatus(i18n.t(.web_pw_not_changed), false);
             } else if (users == 0) {
                 // First run only — mirrors /api/auth/register, which closes
                 // registration once any account exists.
                 if (auth_store.createFirstAdmin(uname, pw)) |_| {
                     remote.invalidateSetupToken();
-                    setWebUiAccountStatus("Administrator account created — sign in from the Web UI", true);
+                    setWebUiAccountStatus(i18n.t(.web_admin_created), true);
                     @memset(&webui_pw_buf, 0);
                     @memset(&webui_pw2_buf, 0);
                 } else |e| setWebUiAccountStatus(switch (e) {
-                    error.SetupClosed => "Account setup is already complete",
-                    error.Invalid => "Username 3-32 chars [a-zA-Z0-9._-], password 8+",
-                    error.Db => "Database error",
+                    error.SetupClosed => i18n.t(.web_setup_closed),
+                    error.Invalid => i18n.t(.web_invalid_creds),
+                    error.Db => i18n.t(.web_db_err),
                 }, false);
             } else {
                 // Previously this fell through to createUser, so a typo in the
                 // username silently made a SECOND admin account instead of
                 // resetting the one you meant.
-                var t_buf: [96]u8 = undefined;
-                setWebUiAccountStatus(std.fmt.bufPrint(&t_buf, "No account named \"{s}\"", .{uname}) catch "No such account", false);
+                var t_buf: [128]u8 = undefined;
+                setWebUiAccountStatus(i18n.tf(&t_buf, .web_no_such_account_fmt, &.{uname}), false);
             }
         }
 
@@ -584,34 +601,36 @@ pub fn renderWebUiTab() void {
             });
         }
 
-        if (users == 0 and components.actionButton(@src(), "Copy Setup Code", .secondary, 9005)) {
+        if (users == 0 and components.actionButton(@src(), i18n.t(.web_copy_setup), .secondary, 9005)) {
             var setup: [remote.SETUP_TOKEN_HEX_LEN]u8 = undefined;
             if (remote.setupToken(&setup)) {
                 dvui.clipboardTextSet(&setup);
-                state.showToast("One-time setup code copied");
+                state.showToast(i18n.t(.web_setup_copied));
             } else {
-                state.showToast("Setup code unavailable");
+                state.showToast(i18n.t(.web_setup_unavail));
             }
         }
 
-        if (components.actionButton(@src(), "Sign Out All Devices", .danger, 9004)) {
+        if (components.actionButton(@src(), i18n.t(.web_signout_all), .danger, 9004)) {
             const dropped = auth_store.revokeAllSessions(null);
-            var t_buf: [64]u8 = undefined;
-            state.showToast(std.fmt.bufPrint(&t_buf, "{d} device(s) signed out", .{dropped}) catch "Signed out");
+            var d_buf: [16]u8 = undefined;
+            var t_buf: [96]u8 = undefined;
+            const ds = std.fmt.bufPrint(&d_buf, "{d}", .{dropped}) catch "0";
+            state.showToast(i18n.tf(&t_buf, .web_signedout_fmt, &.{ds}));
         }
     }
 
     // ── API token ──
-    settingRow("API Token", 92, @src());
+    settingRow(i18n.t(.web_token_title), 92, @src());
     {
-        _ = dvui.label(@src(), "For the browser extension and automation. Rotating it breaks anything still using the old token.", .{}, .{
+        dvui.labelNoFmt(@src(), i18n.t(.web_token_desc), .{}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
         });
         var mask_buf: [64]u8 = undefined;
         const tok = remote.tokenHex();
         const shown = if (webui_token_revealed) tok else access.maskToken(tok, &mask_buf);
-        _ = dvui.label(@src(), "{s}", .{if (shown.len > 0) shown else "unavailable"}, .{
+        _ = dvui.label(@src(), "{s}", .{if (shown.len > 0) shown else i18n.t(.web_unavail)}, .{
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
             .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
         });
@@ -621,26 +640,26 @@ pub fn renderWebUiTab() void {
             .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
         });
         defer trow.deinit();
-        if (components.actionButton(@src(), if (webui_token_revealed) "Hide" else "Show", .secondary, 9005)) {
+        if (components.actionButton(@src(), if (webui_token_revealed) i18n.t(.web_hide) else i18n.t(.web_show), .secondary, 9005)) {
             webui_token_revealed = !webui_token_revealed;
         }
-        if (components.actionButton(@src(), "Copy", .secondary, 9006)) {
+        if (components.actionButton(@src(), i18n.t(.web_copy), .secondary, 9006)) {
             dvui.clipboardTextSet(tok);
-            state.showToast("API token copied");
+            state.showToast(i18n.t(.web_token_copied));
         }
-        if (components.actionButton(@src(), "Rotate", .danger, 9007)) {
+        if (components.actionButton(@src(), i18n.t(.web_rotate), .danger, 9007)) {
             if (remote.rotateToken()) {
-                state.showToast("Token rotated — re-pair the extension");
-            } else state.showToast("No entropy source — token unchanged");
+                state.showToast(i18n.t(.web_token_rotated));
+            } else state.showToast(i18n.t(.web_token_no_entropy));
         }
     }
 
     // ── Agent access ──
-    settingRow("Agent Access", 95, @src());
+    settingRow(i18n.t(.web_agent_access_title), 95, @src());
     renderAgentAccess();
 
     // ── Network ──
-    settingRow("Network", 93, @src());
+    settingRow(i18n.t(.web_network_title), 93, @src());
     {
         if (!webui_port_seeded) {
             webui_port_seeded = true;
@@ -649,9 +668,9 @@ pub fn renderWebUiTab() void {
 
         const lan = remote.bind_mode == .lan;
         _ = dvui.label(@src(), "{s}", .{if (lan)
-            "LAN — any device on your network can reach Opal (sign-in still required)."
+            i18n.t(.web_net_lan_desc)
         else
-            "This machine only — 127.0.0.1, not reachable from the network."}, .{
+            i18n.t(.web_net_local_desc)}, .{
             .color_text = @import("../color_compat.zig").wrap(if (lan) theme.colors.warning else theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.sm },
         });
@@ -661,12 +680,12 @@ pub fn renderWebUiTab() void {
         // fill, hover, keyboard focus and theme tokens. The hand-rolled pair
         // also used a "●" bullet, which is not in the UI font and rendered
         // as tofu (same class of bug as the old "▶"/"←" glyphs).
-        if (components.segment(@src(), &.{ "LAN", "This machine only" }, if (lan) 0 else 1)) |pick| {
+        if (components.segment(@src(), &.{ i18n.t(.web_net_lan_opt), i18n.t(.web_net_local_opt) }, if (lan) 0 else 1)) |pick| {
             const mode: access.BindMode = if (pick == 0) .lan else .loopback;
             if (mode != remote.bind_mode) {
                 remote.applyBinding(mode, remote.port);
                 state.markConfigDirty();
-                state.showToast(if (mode == .lan) "Now reachable on your LAN" else "Now loopback-only");
+                state.showToast(if (mode == .lan) i18n.t(.web_net_lan_toast) else i18n.t(.web_net_local_toast));
             }
         }
 
@@ -674,21 +693,23 @@ pub fn renderWebUiTab() void {
         // on this page wraps its buttons in a horizontal row, and a button
         // dropped straight into the vertical column is exactly what mispositions
         // (see the gravity_y note in components.actionButton).
-        absField("Port", &webui_port_buf, false, 9301);
+        absField(i18n.t(.web_port_lbl), &webui_port_buf, false, 9301);
         {
             var prow = dvui.box(@src(), .{ .dir = .horizontal }, .{
                 .expand = .horizontal,
                 .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
             });
             defer prow.deinit();
-            if (components.actionButton(@src(), "Apply Port", .primary, 9008)) {
+            if (components.actionButton(@src(), i18n.t(.web_apply_port), .primary, 9008)) {
                 const txt_port = webui_port_buf[0..zLen(&webui_port_buf)];
                 if (access.parsePort(txt_port)) |p| {
                     remote.applyBinding(remote.bind_mode, p);
                     state.markConfigDirty();
-                    var t_buf: [48]u8 = undefined;
-                    state.showToast(std.fmt.bufPrint(&t_buf, "Now serving on port {d}", .{p}) catch "Port applied");
-                } else state.showToast("Port must be 1024-65535");
+                    var p_buf: [16]u8 = undefined;
+                    var t_buf: [96]u8 = undefined;
+                    const ps = std.fmt.bufPrint(&p_buf, "{d}", .{p}) catch "?";
+                    state.showToast(i18n.tf(&t_buf, .web_port_applied_fmt, &.{ps}));
+                } else state.showToast(i18n.t(.web_port_invalid));
             }
         }
     }
@@ -704,12 +725,12 @@ fn renderDeviceSyncSection() void {
     const lsync_pure = @import("../../services/library_sync_pure.zig");
     const ls = &state.app.lsync;
 
-    settingRow("Device Sync", 96, @src());
-    components.bodyText(@src(), "Keep progress, favorites and ratings in step with your other Opals. Use each one's Web UI address and API token.", theme.colors.text_tertiary);
+    settingRow(i18n.t(.web_sync_title), 96, @src());
+    components.bodyText(@src(), i18n.t(.web_sync_desc), theme.colors.text_tertiary);
 
     {
         const auto_before = ls.auto;
-        components.toggleRow(@src(), "Sync automatically", "Every 10 minutes while Opal is open", &ls.auto);
+        components.toggleRow(@src(), i18n.t(.web_sync_auto), i18n.t(.web_sync_auto_desc), &ls.auto);
         if (ls.auto != auto_before) state.markConfigDirty();
     }
 
@@ -730,14 +751,16 @@ fn renderDeviceSyncSection() void {
         });
         defer card.deinit();
 
-        var title_buf: [48]u8 = undefined;
-        _ = dvui.label(@src(), "{s}", .{std.fmt.bufPrint(&title_buf, "Device {d}", .{i + 1}) catch "Device"}, .{
+        var n_buf: [16]u8 = undefined;
+        var title_buf: [64]u8 = undefined;
+        const ns = std.fmt.bufPrint(&n_buf, "{d}", .{i + 1}) catch "?";
+        _ = dvui.label(@src(), "{s}", .{i18n.tf(&title_buf, .web_device_fmt, &.{ns})}, .{
             .id_extra = base,
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_primary),
         });
         const before = std.hash.Wyhash.hash(0, &p.url) ^ std.hash.Wyhash.hash(1, &p.token);
-        absField("Address", &p.url, false, base + 1);
-        absField("API token", &p.token, true, base + 2);
+        absField(i18n.t(.web_addr_lbl), &p.url, false, base + 1);
+        absField(i18n.t(.web_api_token_lbl), &p.token, true, base + 2);
         if (std.hash.Wyhash.hash(0, &p.url) ^ std.hash.Wyhash.hash(1, &p.token) != before) state.markConfigDirty();
 
         {
@@ -748,28 +771,33 @@ fn renderDeviceSyncSection() void {
             });
             defer row.deinit();
             const peer_busy = lsync.peerBusy(p);
-            if (components.actionButton(@src(), if (peer_busy) "Syncing..." else "Sync Now", .primary, base + 3) and !peer_busy) {
+            if (components.actionButton(@src(), if (peer_busy) i18n.t(.web_syncing) else i18n.t(.web_sync_now), .primary, base + 3) and !peer_busy) {
                 _ = lsync.syncNow(i);
             }
-            if (components.confirmDangerButton(@src(), "Remove", base + 4)) remove_idx = i;
+            if (components.confirmDangerButton(@src(), i18n.t(.fa_remove), base + 4)) remove_idx = i;
             // Continuum: take over whatever that device is playing, at its position.
             const handoff = @import("../../services/handoff.zig");
-            if (components.actionButton(@src(), if (handoff.busy()) "Handing off..." else "Bring Playback Here", .secondary, base + 7) and !handoff.busy()) {
+            if (components.actionButton(@src(), if (handoff.busy()) i18n.t(.web_handoff_busy) else i18n.t(.web_handoff_here), .secondary, base + 7) and !handoff.busy()) {
                 _ = handoff.startPeerJob(i, true);
             }
         }
 
+        var ago_buf: [16]u8 = undefined;
         var line_buf: [96]u8 = undefined;
-        const last_line: []const u8 = if (p.last_sync <= 0) "Never synced" else blk: {
+        const last_line: []const u8 = if (p.last_sync <= 0) i18n.t(.web_sync_never) else blk: {
             const ago = @max(0, @import("../../core/io_global.zig").timestamp() - p.last_sync);
             break :blk if (ago < 60)
-                "Last sync: just now"
-            else if (ago < 3600)
-                std.fmt.bufPrint(&line_buf, "Last sync: {d} min ago", .{@divTrunc(ago, 60)}) catch "Last sync: earlier"
-            else if (ago < 86400)
-                std.fmt.bufPrint(&line_buf, "Last sync: {d} h ago", .{@divTrunc(ago, 3600)}) catch "Last sync: earlier"
-            else
-                std.fmt.bufPrint(&line_buf, "Last sync: {d} d ago", .{@divTrunc(ago, 86400)}) catch "Last sync: earlier";
+                i18n.t(.web_sync_just_now)
+            else if (ago < 3600) inner: {
+                const v = std.fmt.bufPrint(&ago_buf, "{d}", .{@divTrunc(ago, 60)}) catch "0";
+                break :inner i18n.tf(&line_buf, .web_sync_min_fmt, &.{v});
+            } else if (ago < 86400) inner: {
+                const v = std.fmt.bufPrint(&ago_buf, "{d}", .{@divTrunc(ago, 3600)}) catch "0";
+                break :inner i18n.tf(&line_buf, .web_sync_h_fmt, &.{v});
+            } else inner: {
+                const v = std.fmt.bufPrint(&ago_buf, "{d}", .{@divTrunc(ago, 86400)}) catch "0";
+                break :inner i18n.tf(&line_buf, .web_sync_d_fmt, &.{v});
+            };
         };
         _ = dvui.label(@src(), "{s}", .{last_line}, .{
             .id_extra = base + 5,
@@ -792,12 +820,12 @@ fn renderDeviceSyncSection() void {
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
     });
     defer row.deinit();
-    if (ls.peer_count < lsync_pure.MAX_PEERS and components.actionButton(@src(), "Add Device", .secondary, 9460)) {
+    if (ls.peer_count < lsync_pure.MAX_PEERS and components.actionButton(@src(), i18n.t(.web_add_device), .secondary, 9460)) {
         _ = lsync_pure.addPeer(&ls.peers, &ls.peer_count);
         state.markConfigDirty();
     }
     // Peers already running are skipped by syncNow; the rest start in parallel.
-    if (ls.peer_count > 1 and components.actionButton(@src(), if (busy) "Syncing..." else "Sync All", .secondary, 9461)) {
+    if (ls.peer_count > 1 and components.actionButton(@src(), if (busy) i18n.t(.web_syncing) else i18n.t(.web_sync_all), .secondary, 9461)) {
         _ = lsync.syncNow(null);
     }
 }

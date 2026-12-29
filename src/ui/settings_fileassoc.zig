@@ -1,6 +1,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const theme = @import("theme.zig");
 const components = @import("components.zig");
 const builtin = @import("builtin");
@@ -13,8 +14,8 @@ const DESKTOP_ID = "opal.desktop";
 const BUNDLE_ID = "com.debpalash.opal";
 
 const MimeGroup = struct {
-    label: []const u8,
-    desc: []const u8,
+    label_key: i18n.Key,
+    desc_key: i18n.Key,
     mimes: []const []const u8, // Linux MIME types
     utis: []const []const u8, // macOS UTI identifiers
     id_base: usize,
@@ -35,11 +36,11 @@ const PLAYLIST_UTIS = &[_][]const u8{ "public.m3u-playlist", "public.pls-playlis
 const COMICS_UTIS = &[_][]const u8{ "com.yacreader.cbz", "com.yacreader.cbr" };
 
 const mime_groups = [_]MimeGroup{
-    .{ .label = "Video", .desc = "mp4, mkv, avi, webm, mov", .mimes = VIDEO_MIMES, .utis = VIDEO_UTIS, .id_base = 70000 },
-    .{ .label = "Audio", .desc = "mp3, flac, ogg, wav, aac", .mimes = AUDIO_MIMES, .utis = AUDIO_UTIS, .id_base = 71000 },
-    .{ .label = "Torrent / Magnet", .desc = ".torrent + magnet: links", .mimes = TORRENT_MIMES, .utis = TORRENT_UTIS, .id_base = 72000 },
-    .{ .label = "Playlists (M3U)", .desc = "m3u, m3u8 playlist files", .mimes = PLAYLIST_MIMES, .utis = PLAYLIST_UTIS, .id_base = 73000 },
-    .{ .label = "Comics", .desc = "cbz, cbr archives", .mimes = COMICS_MIMES, .utis = COMICS_UTIS, .id_base = 74000 },
+    .{ .label_key = .fa_group_video, .desc_key = .fa_group_video_desc, .mimes = VIDEO_MIMES, .utis = VIDEO_UTIS, .id_base = 70000 },
+    .{ .label_key = .fa_group_audio, .desc_key = .fa_group_audio_desc, .mimes = AUDIO_MIMES, .utis = AUDIO_UTIS, .id_base = 71000 },
+    .{ .label_key = .fa_group_torrent, .desc_key = .fa_group_torrent_desc, .mimes = TORRENT_MIMES, .utis = TORRENT_UTIS, .id_base = 72000 },
+    .{ .label_key = .fa_group_playlists, .desc_key = .fa_group_playlists_desc, .mimes = PLAYLIST_MIMES, .utis = PLAYLIST_UTIS, .id_base = 73000 },
+    .{ .label_key = .fa_group_comics, .desc_key = .fa_group_comics_desc, .mimes = COMICS_MIMES, .utis = COMICS_UTIS, .id_base = 74000 },
 };
 
 // ── Background-thread state ────────────────────────────────
@@ -396,10 +397,10 @@ pub fn render() void {
     // whitespace, not a colored bordered panel).
     {
         const desc = if (is_macos)
-            "Make Opal the default app for these file types."
+            i18n.t(.fa_intro_macos)
         else
-            "Make Opal the default app (via xdg-mime).";
-        _ = dvui.label(@src(), desc, .{}, .{
+            i18n.t(.fa_intro_linux);
+        dvui.labelNoFmt(@src(), desc, .{}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
             .margin = .{ .x = theme.spacing.md, .y = 0, .w = theme.spacing.md, .h = theme.spacing.md },
         });
@@ -415,7 +416,7 @@ pub fn render() void {
         });
         defer brow.deinit();
 
-        if (dvui.button(@src(), if (busy) "Working…" else "Register All", .{}, .{
+        if (dvui.button(@src(), if (busy) i18n.t(.fa_working) else i18n.t(.fa_register_all), .{}, .{
             .color_fill = @import("color_compat.zig").wrap(if (busy) theme.colors.bg_elevated else theme.colors.accent),
             .color_text = @import("color_compat.zig").wrap(if (busy) theme.colors.text_secondary else theme.colors.text_on_accent),
             .corners = theme.dims.rad_md,
@@ -427,15 +428,15 @@ pub fn render() void {
 
         // Two-step confirm — one click silently reset the default-app handler
         // for all ~37 UTIs across every group.
-        if (components.confirmDangerButton(@src(), "Unregister All", 0)) {
+        if (components.confirmDangerButton(@src(), i18n.t(.fa_unregister_all), 0)) {
             if (!busy) {
                 triggerUnregisterAll();
-                state.showToast("Removing file associations…");
+                state.showToast(i18n.t(.fa_removing_toast));
             }
         }
 
         if (busy) {
-            _ = dvui.label(@src(), "  checking…", .{}, .{
+            dvui.labelNoFmt(@src(), i18n.t(.fa_checking), .{}, .{
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
                 .gravity_y = 0.5,
             });
@@ -464,7 +465,7 @@ pub fn render() void {
             });
             defer hr.deinit();
 
-            _ = dvui.label(@src(), "{s}", .{grp.label}, .{
+            _ = dvui.label(@src(), "{s}", .{i18n.t(grp.label_key)}, .{
                 .id_extra = grp.id_base + 2,
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
                 .gravity_y = 0.5,
@@ -481,7 +482,7 @@ pub fn render() void {
             {
                 // Status as quiet text — success only when set, secondary
                 // otherwise. No glyph, no fill.
-                const sl: []const u8 = if (is_reg) "Default" else "Not set";
+                const sl: []const u8 = if (is_reg) i18n.t(.fa_default) else i18n.t(.fa_not_set);
                 _ = dvui.label(@src(), "{s}", .{sl}, .{
                     .id_extra = grp.id_base + 3,
                     .color_text = @import("color_compat.zig").wrap(if (is_reg) theme.colors.success else theme.colors.text_tertiary),
@@ -491,7 +492,7 @@ pub fn render() void {
             }
 
             if (!is_reg) {
-                if (dvui.button(@src(), "Register", .{}, .{
+                if (dvui.button(@src(), i18n.t(.fa_register), .{}, .{
                     .id_extra = grp.id_base + 4,
                     .color_fill = @import("color_compat.zig").wrap(if (pending) theme.colors.bg_elevated else theme.colors.accent),
                     .color_text = @import("color_compat.zig").wrap(if (pending) theme.colors.text_secondary else theme.colors.text_on_accent),
@@ -503,7 +504,7 @@ pub fn render() void {
                     if (!pending) triggerGroupAction(gi, true);
                 }
             } else {
-                if (dvui.button(@src(), "Remove", .{}, .{
+                if (dvui.button(@src(), i18n.t(.fa_remove), .{}, .{
                     .id_extra = grp.id_base + 4,
                     .color_fill = @import("color_compat.zig").wrap(TRANSPARENT),
                     .color_text = @import("color_compat.zig").wrap(if (pending) theme.colors.text_tertiary else theme.colors.danger),
@@ -517,7 +518,7 @@ pub fn render() void {
             }
         }
 
-        _ = dvui.label(@src(), "{s}", .{grp.desc}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(grp.desc_key)}, .{
             .id_extra = grp.id_base + 5,
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
             .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = 0 },

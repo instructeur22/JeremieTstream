@@ -1,8 +1,9 @@
 const fileassoc = @import("../settings_fileassoc.zig");
+const i18n = @import("../../core/i18n.zig");
 const settings = @import("../settings.zig");
 const sectionHeader = settings.sectionHeader;
 
 pub fn renderFileAssocTab() void {
-    sectionHeader("Default File Associations", "Register Opal as the default handler for media, torrents, and comics", 70, @src());
+    sectionHeader(i18n.t(.fa_title), i18n.t(.fa_desc), 70, @src());
     fileassoc.render();
 }
