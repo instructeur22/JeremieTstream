@@ -30,6 +30,7 @@
   <Product Id="*"
            Name="JeremieTstream"
            Language="1036"
+           Codepage="1252"
            Version="$(var.ProductVersion)"
            Manufacturer="JeremieTstream"
            UpgradeCode="1285B7AC-D925-4476-ABE0-2025182A7ACF">
@@ -37,6 +38,7 @@
     <Package InstallerVersion="500"
              Compressed="yes"
              InstallScope="perMachine"
+             SummaryCodepage="1252"
              Description="JeremieTstream - lecteur multimédia francophone (basé sur OpalPlayer, GPL-3.0)."
              Comments="https://github.com/instructeur22/JeremieTstream" />
 
