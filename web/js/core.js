@@ -220,7 +220,9 @@ function settledInterval(task, delay, immediate = false){
 function setNetworkState(state){
   const el = $('network-status');
   if (state === true) { el.classList.remove('show'); el.textContent = ''; return; }
-  el.textContent = state === 'reconnecting' ? 'Reconnecting…' : 'Offline · navigation only';
+  el.textContent = state === 'reconnecting'
+    ? tr('wui_net_reconnecting', 'Reconnexion…')
+    : tr('wui_net_offline', 'Hors ligne · navigation uniquement');
   el.classList.add('show');
   if (state === false) $('conn-dot').classList.remove('on');
 }
@@ -272,10 +274,10 @@ function showInstallState(message, canInstall){
 }
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault(); installPrompt = event;
-  showInstallState('Install Opal for a full-screen app and offline-safe navigation.', true);
+  showInstallState(tr('wui_pwa_ready', 'Installez JeremieTstream en plein écran avec navigation hors ligne.'), true);
 });
 window.addEventListener('appinstalled', () => {
-  installPrompt = null; showInstallState('Installed · reconnect to your Opal server for media and account data.', false);
+  installPrompt = null; showInstallState(tr('wui_pwa_installed', 'Installé · reconnectez-vous à votre serveur JeremieTstream pour vos médias.'), false);
 });
 $('pwa-install').onclick = async () => {
   if (!installPrompt) return;
@@ -284,13 +286,13 @@ $('pwa-install').onclick = async () => {
   installPrompt = null; $('pwa-install').hidden = true;
 };
 if (installedPwa) {
-  showInstallState('Installed · reconnect to your Opal server for media and account data.', false);
+  showInstallState(tr('wui_pwa_installed', 'Installé · reconnectez-vous à votre serveur JeremieTstream pour vos médias.'), false);
 } else if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('/service-worker.js').then(() => {
-    if (!installPrompt) showInstallState('Offline-safe navigation is ready. Install from your browser menu.', false);
-  }).catch(() => showInstallState('Offline shell setup failed. Reload while connected to retry.', false));
+    if (!installPrompt) showInstallState(tr('wui_pwa_offline_ok', 'Navigation hors ligne prête. Installez depuis le menu du navigateur.'), false);
+  }).catch(() => showInstallState(tr('wui_pwa_offline_fail', 'Échec du mode hors ligne. Rechargez en étant connecté.'), false));
 } else {
-  showInstallState('Installation needs HTTPS (or localhost); normal browser access still works.', false);
+  showInstallState(tr('wui_pwa_https', 'L’installation exige HTTPS (ou localhost) ; l’accès navigateur fonctionne normalement.'), false);
 }
 if (!navigator.onLine) setNetworkState(false);
 window.addEventListener('offline', () => setNetworkState(false));
@@ -358,24 +360,30 @@ async function showAuth(){
     authMode = d.needs_setup ? 'register' : 'login';
   } catch { authMode = 'login'; }
   const reg = authMode === 'register';
-  $('auth-title').textContent = reg ? 'Welcome to Opal' : 'Sign in';
-  $('auth-sub').textContent = reg ? 'Create the admin account using the one-time setup code from this Opal device.' : 'Enter your Opal account to continue.';
+  $('auth-title').textContent = reg
+    ? tr('wui_welcome', 'Bienvenue sur JeremieTstream')
+    : tr('wui_signin', 'Connexion');
+  $('auth-sub').textContent = reg
+    ? tr('wui_create_admin_sub', 'Créez le compte administrateur avec le code unique affiché par JeremieTstream.')
+    : tr('wui_signin_sub', 'Saisissez votre compte JeremieTstream pour continuer.');
   $('auth-pass2').style.display = reg ? '' : 'none';
   $('auth-setup').style.display = reg ? '' : 'none';
   if (reg && SETUP_TOKEN) $('auth-setup').value = SETUP_TOKEN;
   $('auth-pass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
-  $('pair-btn').textContent = reg ? 'Create account' : 'Sign in';
+  $('pair-btn').textContent = reg
+    ? tr('wui_create_account', 'Créer le compte')
+    : tr('wui_signin', 'Connexion');
   $('auth-user').value=''; $('auth-pass').value=''; $('auth-pass2').value='';
   setTimeout(() => $('auth-user').focus(), 50);
 }
 
 async function submitAuth(){
   const u = $('auth-user').value.trim(), p = $('auth-pass').value, reg = authMode === 'register';
-  if (!u || !p) { $('pair-err').textContent = 'Enter a username and password.'; return; }
-  if (reg && p.length < 8) { $('pair-err').textContent = 'Password must be at least 8 characters.'; return; }
-  if (reg && p !== $('auth-pass2').value) { $('pair-err').textContent = 'Passwords don’t match.'; return; }
+  if (!u || !p) { $('pair-err').textContent = tr('wui_err_creds', 'Saisissez un nom d’utilisateur et un mot de passe.'); return; }
+  if (reg && p.length < 8) { $('pair-err').textContent = tr('wui_err_pw_len', 'Le mot de passe doit contenir au moins 8 caractères.'); return; }
+  if (reg && p !== $('auth-pass2').value) { $('pair-err').textContent = tr('wui_err_pw_match', 'Les mots de passe ne correspondent pas.'); return; }
   const setup = reg ? $('auth-setup').value.trim() : '';
-  if (reg && !/^[0-9a-f]{64}$/.test(setup)) { $('pair-err').textContent = 'Enter the 64-character lowercase setup code shown by Opal.'; return; }
+  if (reg && !/^[0-9a-f]{64}$/.test(setup)) { $('pair-err').textContent = tr('wui_err_setup_code', 'Saisissez le code en minuscules de 64 caractères affiché par JeremieTstream.'); return; }
   $('pair-err').textContent=''; $('pair-btn').disabled = true;
   try {
     const body = 'username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p);
@@ -385,8 +393,10 @@ async function submitAuth(){
       { method:'POST', headers, body });
     const d = await r.json().catch(()=>({}));
     if (r.ok && d.ok) { SETUP_TOKEN=''; $('auth-setup').value=''; paired(); }
-    else $('pair-err').textContent = r.status === 401 ? 'Wrong username or password.' : (d.error || 'Something went wrong.');
-  } catch { $('pair-err').textContent = 'Can’t reach Opal — is the server running?'; }
+    else $('pair-err').textContent = r.status === 401
+      ? tr('wui_err_wrong_creds', 'Identifiant ou mot de passe incorrect.')
+      : (d.error || tr('wui_err_generic', 'Une erreur est survenue.'));
+  } catch { $('pair-err').textContent = tr('wui_err_unreachable', 'Impossible de joindre JeremieTstream — le serveur est-il démarré ?'); }
   finally { $('pair-btn').disabled = false; }
 }
 
@@ -503,7 +513,7 @@ function openPage(page, opts){
   navMore.classList.toggle('has-active', !primaryPages.has(page));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + page));
   const label = b.textContent.trim();
-  document.title = label + ' — Opal';
+  document.title = label + ' — JeremieTstream';
   if (o.history !== false && location.hash !== '#' + page) {
     const method = o.replace ? 'replaceState' : 'pushState';
     history[method](null, '', '#' + page);

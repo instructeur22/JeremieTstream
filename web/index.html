@@ -18,26 +18,26 @@
 
 <div id="pair-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-sub">
   <div class="logo" style="width:52px;height:52px;border-radius:14px"></div>
-  <h1 id="auth-title">Welcome to Opal</h1>
-  <p id="auth-sub">Create your account to get started.</p>
+  <h1 id="auth-title" data-i18n="wui_welcome">Bienvenue sur JeremieTstream</h1>
+  <p id="auth-sub" data-i18n="wui_create_sub">Créez votre compte pour commencer.</p>
   <!-- A real <form>: browsers refuse to offer password-manager save/fill for a
        password field outside one, and warn about it in the console. -->
   <form id="auth-form" autocomplete="on">
-  <input id="auth-user" class="auth-input" aria-label="Username" placeholder="Username" autocapitalize="off" autocorrect="off" autocomplete="username">
-  <input id="auth-pass" class="auth-input" aria-label="Password" type="password" placeholder="Password" autocomplete="current-password">
-  <input id="auth-pass2" class="auth-input" aria-label="Confirm password" type="password" placeholder="Confirm password" autocomplete="new-password" style="display:none">
-  <input id="auth-setup" class="auth-input" aria-label="One-time setup code" type="password" placeholder="One-time setup code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="display:none">
-  <button id="pair-btn" type="button">Continue</button>
+  <input id="auth-user" class="auth-input" aria-label="Nom d’utilisateur" placeholder="Nom d’utilisateur" data-i18n-label="wui_username" data-i18n-placeholder="wui_username" autocapitalize="off" autocorrect="off" autocomplete="username">
+  <input id="auth-pass" class="auth-input" aria-label="Mot de passe" type="password" placeholder="Mot de passe" data-i18n-label="wui_password" data-i18n-placeholder="wui_password" autocomplete="current-password">
+  <input id="auth-pass2" class="auth-input" aria-label="Confirmer le mot de passe" type="password" placeholder="Confirmer le mot de passe" data-i18n-label="wui_confirm_password" data-i18n-placeholder="wui_confirm_password" autocomplete="new-password" style="display:none">
+  <input id="auth-setup" class="auth-input" aria-label="Code de configuration unique" type="password" placeholder="Code de configuration unique" data-i18n-label="wui_setup_code" data-i18n-placeholder="wui_setup_code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="display:none">
+  <button id="pair-btn" type="button" data-i18n="wui_continue">Continuer</button>
   </form>
   <div id="pair-err" role="status" aria-live="polite"></div>
 </div>
 
 <header>
-  <div class="logo" aria-hidden="true"></div><h1>Opal</h1><div class="dot" id="conn-dot" aria-hidden="true"></div>
+  <div class="logo" aria-hidden="true"></div><h1>JeremieTstream</h1><div class="dot" id="conn-dot" aria-hidden="true"></div>
   <div id="network-status" role="status" aria-live="polite"></div>
-  <div id="dest-row" class="destination-switch" role="group" aria-label="Default playback destination">
-    <button class="dest-btn" id="dest-here" type="button" aria-pressed="false">Play here</button>
-    <button class="dest-btn" id="dest-opal" type="button" aria-pressed="true">Play on Opal</button>
+  <div id="dest-row" class="destination-switch" role="group" aria-label="Destination de lecture par défaut" data-i18n-label="wui_dest_label">
+    <button class="dest-btn" id="dest-here" type="button" aria-pressed="false" data-i18n="wui_play_here">Lire ici</button>
+    <button class="dest-btn" id="dest-opal" type="button" aria-pressed="true" data-i18n="wui_play_desktop">Lire sur JeremieTstream</button>
   </div>
 </header>
 
@@ -47,22 +47,22 @@
     <div class="np-hero">
       <img id="np-art" class="np-art" alt="" referrerpolicy="no-referrer" hidden>
       <div class="np-copy">
-        <div class="np-kicker">Now playing</div>
-        <h2 id="np-title">Nothing playing</h2>
-        <div id="np-sub">Play something from Search, or on the desktop.</div>
+        <div class="np-kicker" data-i18n="wui_np_kicker">En cours de lecture</div>
+        <h2 id="np-title" data-i18n="wui_np_nothing">Aucune lecture en cours</h2>
+        <div id="np-sub" data-i18n="wui_np_sub">Lancez un média depuis Recherche ou depuis l’application bureau.</div>
         <div id="np-meta" class="np-chips" role="status" aria-live="polite"></div>
         <div id="np-presence" class="np-chips np-presence" role="status" aria-live="polite" aria-label="Playback connections"></div>
         <p id="np-overview" hidden></p>
       </div>
     </div>
     <div id="np-error" class="np-error" role="alert" hidden>
-      <div><strong>Playback stopped</strong><span id="np-error-text"></span></div>
-      <button id="np-back-episodes" type="button" hidden>Back to episodes</button>
-      <button id="np-alternate" type="button" hidden>Try alternate source</button>
-      <button id="np-retry" type="button">Try again</button>
-      <button id="np-choose-source" type="button" hidden>Choose another source</button>
+      <div><strong data-i18n="wui_np_stopped">Lecture arrêtée</strong><span id="np-error-text"></span></div>
+      <button id="np-back-episodes" type="button" hidden data-i18n="wui_np_back_ep">Retour aux épisodes</button>
+      <button id="np-alternate" type="button" hidden data-i18n="wui_np_try_alt">Essayer une autre source</button>
+      <button id="np-retry" type="button" data-i18n="wui_np_retry">Réessayer</button>
+      <button id="np-choose-source" type="button" hidden data-i18n="wui_np_choose_src">Choisir une autre source</button>
     </div>
-    <label id="np-source-fallback-setting" class="source-fallback-setting" hidden><input id="np-source-fallback" type="checkbox" checked> Try alternate sources automatically</label>
+    <label id="np-source-fallback-setting" class="source-fallback-setting" hidden><input id="np-source-fallback" type="checkbox" checked> <span data-i18n="wui_np_auto_fallback">Essayer automatiquement d’autres sources</span></label>
     <div class="seek-wrap"><input type="range" id="seek" aria-label="Playback position" min="0" max="100" value="0"></div>
     <div class="times"><span id="t-pos">--:--</span><span id="t-dur">--:--</span></div>
     <div class="transport">
@@ -75,21 +75,21 @@
       <input type="range" id="vol" aria-label="Volume" min="0" max="130" value="100">
     </div>
       <div class="quick" id="np-quick">
-        <button id="b-sub">Subtitles ⭢</button>
-        <button id="b-aud">Audio ⭢</button>
-        <button id="b-fs">Fullscreen</button>
-        <button id="b-rotate">Rotate</button>
-        <button id="b-flip">Flip</button>
-        <button id="b-cast" aria-expanded="false" aria-controls="cast-panel">Cast</button>
-        <button id="b-player-tools" aria-expanded="false" aria-controls="player-tools">Controls</button>
+        <button id="b-sub" data-i18n="wui_subtitles">Sous-titres</button>
+        <button id="b-aud" data-i18n="wui_audio">Audio</button>
+        <button id="b-fs" data-i18n="wui_fullscreen">Plein écran</button>
+        <button id="b-rotate" data-i18n="wui_rotate">Pivoter</button>
+        <button id="b-flip" data-i18n="wui_flip">Miroir</button>
+        <button id="b-cast" aria-expanded="false" aria-controls="cast-panel" data-i18n="wui_cast">Diffuser</button>
+        <button id="b-player-tools" aria-expanded="false" aria-controls="player-tools" data-i18n="wui_controls">Contrôles</button>
       </div>
       <div id="cast-panel" class="cast-panel" hidden>
-        <div class="cast-head"><strong>Cast to a device</strong>
-          <button id="cast-couch" class="text-btn" type="button" aria-pressed="false">Couch mode</button>
-          <button id="cast-scan" class="text-btn">Scan</button>
-          <button id="cast-stop" class="text-btn" hidden>Stop</button>
+        <div class="cast-head"><strong data-i18n="wui_cast_title">Diffuser sur un appareil</strong>
+          <button id="cast-couch" class="text-btn" type="button" aria-pressed="false" data-i18n="wui_cast_couch">Mode salon</button>
+          <button id="cast-scan" class="text-btn" data-i18n="wui_cast_scan">Rechercher</button>
+          <button id="cast-stop" class="text-btn" hidden data-i18n="wui_cast_stop">Arrêter</button>
         </div>
-        <div class="hint" id="cast-hint" role="status" aria-live="polite">Looking for devices…</div>
+        <div class="hint" id="cast-hint" role="status" aria-live="polite" data-i18n="wui_cast_hint">Recherche d’appareils…</div>
         <div class="cast-devices" id="cast-devices"></div>
         <section id="cast-remote" class="cast-remote" aria-labelledby="cast-remote-title" hidden>
           <div class="cast-remote-now">
@@ -119,13 +119,13 @@
       </div>
       <section id="player-tools" class="player-tools" aria-labelledby="player-tools-title" hidden>
         <div class="player-tools-head">
-          <h2 id="player-tools-title">Playback controls</h2>
-          <button id="player-tools-refresh" class="text-btn" type="button">Refresh</button>
+          <h2 id="player-tools-title" data-i18n="wui_player_tools">Contrôles de lecture</h2>
+          <button id="player-tools-refresh" class="text-btn" type="button" data-i18n="wui_refresh">Actualiser</button>
         </div>
         <div id="player-tools-state" class="player-tools-state" role="status" aria-live="polite">Loading player…</div>
         <div id="player-tools-body"></div>
       </section>
-    <div class="sect" id="cal-head" style="display:none">Coming up</div>
+    <div class="sect" id="cal-head" style="display:none" data-i18n="wui_coming_up">À venir</div>
     <div class="cal" id="cal"></div>
   </section>
 
@@ -133,12 +133,12 @@
   <section class="page" id="page-browse">
     <div class="browse-toolbar">
       <form id="browse-search" role="search">
-        <label class="sr-only" for="browse-q">Search movies and TV shows</label>
-        <input type="search" id="browse-q" placeholder="Search movies & TV…" autocomplete="off" autocapitalize="off">
-        <button type="submit">Search</button>
+        <label class="sr-only" for="browse-q">Rechercher films et séries</label>
+        <input type="search" id="browse-q" placeholder="Rechercher films et séries…" data-i18n-placeholder="wui_browse_ph" autocomplete="off" autocapitalize="off">
+        <button type="submit" data-i18n="wui_search_btn">Rechercher</button>
       </form>
       <details class="browse-filters" id="browse-filters">
-        <summary>Filters</summary>
+        <summary data-i18n="wui_filters">Filtres</summary>
         <div class="browse-filter-panel">
           <label>Type<select id="browse-type">
             <option value="all">Movies & TV</option><option value="movie">Movies</option><option value="tv">TV shows</option>
@@ -156,21 +156,21 @@
             <option value="15">Sci-Fi</option><option value="16">Thriller</option><option value="17">War</option>
             <option value="18">Western</option>
           </select></label>
-          <button type="button" id="browse-apply">Apply filters</button>
+          <button type="button" id="browse-apply" data-i18n="wui_apply_filters">Appliquer les filtres</button>
         </div>
       </details>
     </div>
-    <div class="hint" id="browse-hint" role="status" aria-live="polite">Trending movies and TV — no API key required.</div>
+    <div class="hint" id="browse-hint" role="status" aria-live="polite" data-i18n="wui_browse_hint">Films et séries tendance — aucune clé API requise.</div>
     <div class="grid" id="browse-grid"></div>
   </section>
 
   <!-- Search -->
   <section class="page" id="page-search">
     <div class="search-row search-toolbar" role="search">
-      <label class="sr-only" for="q">Search</label>
-      <input id="q" type="search" placeholder="Search titles, artists, episodes, or paste a link…" autocapitalize="off" autocomplete="off">
-      <button id="go" type="button">Search</button>
-      <button id="search-filters-toggle" type="button" aria-expanded="false" aria-controls="search-filters">Filters</button>
+      <label class="sr-only" for="q" data-i18n="nav_search">Rechercher</label>
+      <input id="q" type="search" placeholder="Rechercher titres, artistes, épisodes ou coller un lien…" data-i18n-placeholder="wui_search_ph" autocapitalize="off" autocomplete="off">
+      <button id="go" type="button" data-i18n="wui_search_btn">Rechercher</button>
+      <button id="search-filters-toggle" type="button" aria-expanded="false" aria-controls="search-filters" data-i18n="wui_filters">Filtres</button>
     </div>
     <div id="search-filters" class="search-filter-panel" hidden>
       <div class="search-filter-fields">
@@ -201,8 +201,8 @@
     </div>
     <div id="search-active-filters" class="search-active-filters" aria-label="Active search filters" hidden></div>
     <div class="search-result-tools">
-      <div class="hint" id="search-hint" role="status" aria-live="polite">Search across your libraries and available sources.</div>
-      <button id="search-cancel" type="button" hidden>Stop search</button>
+      <div class="hint" id="search-hint" role="status" aria-live="polite" data-i18n="wui_search_hint">Recherchez dans vos bibliothèques et sources disponibles.</div>
+      <button id="search-cancel" type="button" hidden data-i18n="wui_search_stop">Arrêter la recherche</button>
       <label class="search-sort">Sort<select id="search-sort">
         <option value="relevance">Relevance</option><option value="quality">Quality</option><option value="seeds">Seeds</option>
         <option value="size">Size</option><option value="peers">Peers</option><option value="health">Health</option>
@@ -211,16 +211,16 @@
     <section id="search-detail" class="search-detail" aria-label="Selected result details" hidden tabindex="-1"></section>
     <div id="results" class="search-discovery"></div>
     <details class="acc-group open-media" id="open-media">
-      <summary>Open or queue a URL / magnet</summary>
+      <summary data-i18n="wui_open_media">Ouvrir ou mettre en file une URL / magnet</summary>
       <form id="open-media-form">
         <div class="fields">
           <label><span class="sr-only">Media URL or magnet</span><input id="open-url" inputmode="url"
             placeholder="https://… or magnet:?xt=…" autocapitalize="off" autocomplete="url" spellcheck="false"></label>
-          <label><span class="sr-only">Optional title</span><input id="open-title" placeholder="Title (optional)" autocomplete="off"></label>
+          <label><span class="sr-only">Titre (facultatif)</span><input id="open-title" placeholder="Titre (facultatif)" data-i18n-placeholder="wui_open_title_ph" autocomplete="off"></label>
         </div>
         <div class="quick">
-          <button type="submit" id="open-play">Play</button>
-          <button type="button" id="open-queue">Add to queue</button>
+          <button type="submit" id="open-play" data-i18n="wui_play">Lire</button>
+          <button type="button" id="open-queue" data-i18n="wui_add_queue">Ajouter à la file</button>
         </div>
         <div class="hint" id="open-hint" role="status" aria-live="polite"></div>
       </form>
@@ -499,31 +499,31 @@
 
   <!-- Setup -->
     <section class="page on" id="page-home">
-      <div class="sect">Find a title or a moment</div>
-      <form id="recall-form" class="search-row"><input id="recall-query" type="search" maxlength="500" aria-label="Search your library and captions" placeholder="A cozy mystery, or the scene with the heist…"><button type="submit">Search library</button></form>
+      <div class="sect" data-i18n="wui_home_find">Trouver un titre ou un moment</div>
+      <form id="recall-form" class="search-row"><input id="recall-query" type="search" maxlength="500" aria-label="Search your library and captions" placeholder="Un polar chaleureux, ou la scène du braquage…" data-i18n-placeholder="wui_recall_ph"><button type="submit" data-i18n="wui_search_library">Chercher dans la bibliothèque</button></form>
       <div id="recall-status" class="hint" role="status" aria-live="polite"></div><div id="recall-results"></div>
-      <details class="acc-group"><summary>Continue on another screen</summary>
-        <div class="search-row"><label for="continuum-quality">Quality</label><select id="continuum-quality"><option value="original">Original</option><option value="720p">720p</option><option value="1080p">1080p</option></select><button id="continuum-play" type="button">Watch current item here</button></div>
-        <div class="search-row"><input id="continuum-peer" type="url" aria-label="Other Opal address" placeholder="Other Opal address"><input id="continuum-token" type="password" aria-label="Other Opal access token" placeholder="Access token" autocomplete="off"></div>
-        <div class="quick"><button id="continuum-send" type="button">Send to other Opal</button><button id="continuum-bring" type="button">Bring to this Opal</button></div><div id="continuum-status" class="hint" role="status" aria-live="polite"></div>
+      <details class="acc-group"><summary data-i18n="wui_continuum_title">Continuer sur un autre écran</summary>
+        <div class="search-row"><label for="continuum-quality">Quality</label><select id="continuum-quality"><option value="original">Original</option><option value="720p">720p</option><option value="1080p">1080p</option></select><button id="continuum-play" type="button" data-i18n="wui_watch_here">Regarder ici</button></div>
+        <div class="search-row"><input id="continuum-peer" type="url" aria-label="Adresse d’un autre JeremieTstream" placeholder="Adresse d’un autre JeremieTstream" data-i18n-label="wui_peer_addr_ph" data-i18n-placeholder="wui_peer_addr_ph"><input id="continuum-token" type="password" aria-label="Jeton d’accès" placeholder="Jeton d’accès" data-i18n-label="wui_access_token_ph" data-i18n-placeholder="wui_access_token_ph" autocomplete="off"></div>
+        <div class="quick"><button id="continuum-send" type="button" data-i18n="wui_send_peer">Envoyer vers l’autre appareil</button><button id="continuum-bring" type="button" data-i18n="wui_bring_here">Reprendre ici</button></div><div id="continuum-status" class="hint" role="status" aria-live="polite"></div>
       </details>
-      <details class="acc-group"><summary>Household clips</summary>
-        <p class="hint">Share up to two minutes from a local file playing on Opal. Clips are visible to the household outside kid mode.</p>
-        <form id="moment-form" class="search-row"><input id="moment-title" required maxlength="160" aria-label="Clip title" placeholder="Clip title"><input id="moment-start" type="number" min="0" step="0.1" required aria-label="Start time in seconds" placeholder="Start seconds"><input id="moment-end" type="number" min="0" step="0.1" required aria-label="End time in seconds" placeholder="End seconds"><button id="moment-create">Share clip</button></form>
-        <button id="moment-refresh" type="button">Refresh clips</button><div id="moment-status" class="hint" role="status" aria-live="polite"></div><div id="moment-list"></div>
+      <details class="acc-group"><summary data-i18n="wui_clips_title">Extraits partagés</summary>
+        <p class="hint" data-i18n="wui_clips_hint">Partagez jusqu’à deux minutes d’un fichier local en cours de lecture sur JeremieTstream. Visibles hors mode enfant.</p>
+        <form id="moment-form" class="search-row"><input id="moment-title" required maxlength="160" aria-label="Titre de l’extrait" placeholder="Titre de l’extrait" data-i18n-label="wui_clip_title_ph" data-i18n-placeholder="wui_clip_title_ph"><input id="moment-start" type="number" min="0" step="0.1" required aria-label="Start time in seconds" placeholder="Start seconds"><input id="moment-end" type="number" min="0" step="0.1" required aria-label="End time in seconds" placeholder="End seconds"><button id="moment-create" data-i18n="wui_share_clip">Partager l’extrait</button></form>
+        <button id="moment-refresh" type="button" data-i18n="wui_refresh_clips">Actualiser les extraits</button><div id="moment-status" class="hint" role="status" aria-live="polite"></div><div id="moment-list"></div>
       </details>
-      <div class="sect">At a glance</div>
+      <div class="sect" data-i18n="wui_at_a_glance">Aperçu</div>
       <div id="home-metrics" class="metrics"></div>
-      <div class="sect-bar"><div class="sect">For You</div><button id="home-recs-refresh" class="text-btn">Refresh</button></div>
+      <div class="sect-bar"><div class="sect" data-i18n="wui_for_you">Pour vous</div><button id="home-recs-refresh" class="text-btn" data-i18n="wui_refresh">Actualiser</button></div>
       <div id="home-recs-status" class="sr-only" role="status" aria-live="polite"></div>
       <div id="home-recs" class="recommend-grid"></div>
-      <div class="sect">Continue</div>
+      <div class="sect" data-i18n="wui_continue">Continuer</div>
     <div id="home-continue"></div>
-    <div class="sect">Coming up</div>
+    <div class="sect" data-i18n="wui_coming_up">À venir</div>
     <div id="home-cal"></div>
   </section>
   <section class="page" id="page-watch">
-    <div class="sect-bar"><div class="sect">Watching</div><button id="watch-refresh" class="text-btn">Refresh metadata</button></div>
+    <div class="sect-bar"><div class="sect" data-i18n="wui_watching_title">En cours de visionnage</div><button id="watch-refresh" class="text-btn">Refresh metadata</button></div>
     <div class="hint" id="watch-hint" role="status" aria-live="polite">Loading…</div>
     <div class="season-chips" id="watch-kind-filters" aria-label="Media type">
       <button data-f="all" class="on">All</button>
@@ -550,7 +550,7 @@
         <span id="watch-page-label" aria-live="polite"></span>
         <button id="watch-next-page" type="button">Next</button>
       </nav>
-      <div class="sect-bar"><div class="sect">Local library</div><button id="local-scan" class="text-btn">Scan files</button></div>
+      <div class="sect-bar"><div class="sect" data-i18n="wui_local_library">Bibliothèque locale</div><button id="local-scan" class="text-btn" data-i18n="wui_scan_files">Analyser les fichiers</button></div>
       <div class="search-row">
         <input id="local-query" type="search" placeholder="Search indexed files…" autocomplete="off">
         <label class="plugin-toggle"><input id="local-duplicates" type="checkbox"> Likely duplicates only</label>
@@ -594,7 +594,7 @@
     <button id="signout" class="quick-btn">Sign out</button>
     <div class="sect">Web app</div>
     <div id="pwa-hint" class="hint">Checking install support…</div>
-    <button id="pwa-install" class="quick-btn" hidden>Install Opal</button>
+    <button id="pwa-install" class="quick-btn" hidden data-i18n="wui_install_app">Installer JeremieTstream</button>
 
     <div class="sect">Plugins</div>
     <div class="hint" id="plug-hint" role="status" aria-live="polite">Loading…</div>
@@ -739,7 +739,7 @@
 
     <div class="acc-group" id="acc-users-group" hidden>
       <div class="acc-title">Accounts</div>
-      <div class="hint" id="acc-users-hint">Add separate accounts for people who use this Opal server.</div>
+      <div class="hint" id="acc-users-hint" data-i18n="wui_users_hint">Ajoutez des comptes séparés pour les utilisateurs de ce serveur JeremieTstream.</div>
       <form id="acc-user-form" class="acc-user-form" autocomplete="off">
         <input id="acc-user-name" placeholder="Username" minlength="3" maxlength="32" autocapitalize="off" autocomplete="off">
         <input id="acc-user-password" type="password" placeholder="Password (8+ characters)" minlength="8" maxlength="200" autocomplete="new-password">
@@ -770,59 +770,59 @@
   </section>
 </main>
 
-<nav id="app-nav" aria-label="Main navigation">
-  <div class="nav-brand"><div class="logo" aria-hidden="true"></div><span>Opal</span></div>
+<nav id="app-nav" aria-label="Navigation principale">
+  <div class="nav-brand"><div class="logo" aria-hidden="true"></div><span>JeremieTstream</span></div>
   <div class="nav-section nav-primary">
-    <div class="nav-label" data-i18n="nav_discover">Discover</div>
-    <button type="button" data-page="home" class="on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="nav_home">Home</span></button>
-    <button type="button" data-page="browse"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="nav_browse">Browse</span></button>
-    <button type="button" data-page="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span data-i18n="nav_search">Search</span></button>
-    <button type="button" data-page="np"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span data-i18n="nav_playing">Playing</span></button>
+    <div class="nav-label" data-i18n="nav_discover">Découvrir</div>
+    <button type="button" data-page="home" class="on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="nav_home">Accueil</span></button>
+    <button type="button" data-page="browse"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="nav_browse">Parcourir</span></button>
+    <button type="button" data-page="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span data-i18n="nav_search">Rechercher</span></button>
+    <button type="button" data-page="np"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg><span data-i18n="nav_playing">En cours de lecture</span></button>
   </div>
 
   <button type="button" id="nav-more" aria-expanded="false" aria-controls="nav-more-panel">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg><span data-i18n="nav_more">More</span>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg><span data-i18n="nav_more">Plus</span>
   </button>
 </nav>
-<button type="button" id="nav-scrim" tabindex="-1" aria-label="Close navigation"></button>
+<button type="button" id="nav-scrim" tabindex="-1" aria-label="Fermer la navigation" data-i18n-label="nav_close"></button>
 
-  <nav id="nav-more-panel" aria-label="All media sections" aria-hidden="true" inert>
+  <nav id="nav-more-panel" aria-label="Toutes les sections" aria-hidden="true" inert>
     <div class="nav-panel-surface">
-    <div class="nav-sheet-head"><h2 data-i18n="nav_all_of_opal">All of Opal</h2><button type="button" id="nav-close" aria-label="Close navigation" data-i18n-label="nav_close">×</button></div>
+    <div class="nav-sheet-head"><h2 data-i18n="nav_all_of_opal">Tout JeremieTstream</h2><button type="button" id="nav-close" aria-label="Fermer la navigation" data-i18n-label="nav_close">×</button></div>
     <div class="nav-section">
-      <div class="nav-label" data-i18n="nav_my_opal">My Opal</div>
-      <button type="button" data-page="watch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="9"/></svg><span data-i18n="nav_watching">Watching</span></button>
-      <button type="button" data-page="act"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg><span data-i18n="nav_activity">Activity</span></button>
-      <button type="button" data-page="ai"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-4.2-7.6L21 4l-1 4.2A8.9 8.9 0 0 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span data-i18n="nav_ask">Ask</span></button>
+      <div class="nav-label" data-i18n="nav_my_opal">Mon JeremieTstream</div>
+      <button type="button" data-page="watch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="9"/></svg><span data-i18n="nav_watching">En cours de visionnage</span></button>
+      <button type="button" data-page="act"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg><span data-i18n="nav_activity">Activité</span></button>
+      <button type="button" data-page="ai"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-4.2-7.6L21 4l-1 4.2A8.9 8.9 0 0 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg><span data-i18n="nav_ask">Interroger</span></button>
     </div>
     <div class="nav-section">
-      <div class="nav-label" data-i18n="nav_group_video">Video</div>
+      <div class="nav-label" data-i18n="nav_group_video">Vidéo</div>
       <button type="button" data-page="yt"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>YouTube</button>
-      <button type="button" data-page="tv"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg><span data-i18n="nav_live_tv">Live TV</span></button>
-      <button type="button" data-page="anime"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span data-i18n="nav_anime">Anime</span></button>
-      <button type="button" data-page="drama"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v12H3z"/><path d="m7 7 2-4M17 7l-2-4"/></svg><span data-i18n="nav_drama">Drama</span></button>
+      <button type="button" data-page="tv"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg><span data-i18n="nav_live_tv">Télévision en direct</span></button>
+      <button type="button" data-page="anime"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span data-i18n="nav_anime">Animes</span></button>
+      <button type="button" data-page="drama"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v12H3z"/><path d="m7 7 2-4M17 7l-2-4"/></svg><span data-i18n="nav_drama">Dramas</span></button>
     </div>
     <div class="nav-section">
       <div class="nav-label" data-i18n="nav_group_audio">Audio</div>
-      <button type="button" data-page="music"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg><span data-i18n="nav_music">Music</span></button>
+      <button type="button" data-page="music"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg><span data-i18n="nav_music">Musique</span></button>
       <button type="button" data-page="radio"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="3"/><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m16 3-8 4"/></svg><span data-i18n="nav_radio">Radio</span></button>
       <button type="button" data-page="podcasts"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="11" r="3"/><path d="M12 14v7"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M6 14a8 8 0 1 1 12 0"/></svg><span data-i18n="nav_podcasts">Podcasts</span></button>
-      <button type="button" data-page="abs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6a8 8 0 0 1 16 0v9"/><rect x="2" y="13" width="4" height="6" rx="1"/><rect x="18" y="13" width="4" height="6" rx="1"/></svg><span data-i18n="nav_audiobooks">Audiobooks</span></button>
+      <button type="button" data-page="abs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6a8 8 0 0 1 16 0v9"/><rect x="2" y="13" width="4" height="6" rx="1"/><rect x="18" y="13" width="4" height="6" rx="1"/></svg><span data-i18n="nav_audiobooks">Livres audio</span></button>
     </div>
     <div class="nav-section">
-      <div class="nav-label" data-i18n="nav_group_reading">Reading</div>
-      <button type="button" data-page="comics"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v16H4z"/><path d="M13 4h7v16h-7z"/><path d="M4 9h7M13 9h7"/></svg><span data-i18n="nav_comics">Comics</span></button>
-      <button type="button" data-page="novels"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/></svg><span data-i18n="nav_novels">Novels</span></button>
-      <button type="button" data-page="vndb"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h4"/></svg><span data-i18n="nav_visual_novels">Visual Novels</span></button>
+      <div class="nav-label" data-i18n="nav_group_reading">Lecture</div>
+      <button type="button" data-page="comics"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v16H4z"/><path d="M13 4h7v16h-7z"/><path d="M4 9h7M13 9h7"/></svg><span data-i18n="nav_comics">Bandes dessinées</span></button>
+      <button type="button" data-page="novels"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/></svg><span data-i18n="nav_novels">Romans</span></button>
+      <button type="button" data-page="vndb"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h4"/></svg><span data-i18n="nav_visual_novels">Romans visuels</span></button>
       <button type="button" data-page="opds"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h8a3 3 0 0 1 2 1 3 3 0 0 1 2-1h8v14h-8a3 3 0 0 0-2 1 3 3 0 0 0-2-1H2z"/></svg>OPDS</button>
     </div>
     <div class="nav-section">
-      <div class="nav-label" data-i18n="nav_servers_system">Servers &amp; System</div>
+      <div class="nav-label" data-i18n="nav_servers_system">Serveurs et système</div>
       <button type="button" data-page="plex"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m10 8 4 4-4 4z"/></svg>Plex</button>
       <button type="button" data-page="jf"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Jellyfin</button>
       <button type="button" data-page="rss"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="1.5"/><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/></svg>RSS</button>
-      <button type="button" data-page="logs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg><span data-i18n="nav_logs">Logs</span></button>
-      <button type="button" data-page="setup"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.4H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 6.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 4.6V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-i18n="nav_setup">Setup</span></button>
+      <button type="button" data-page="logs"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg><span data-i18n="nav_logs">Journaux</span></button>
+      <button type="button" data-page="setup"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.4H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 6.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 4.6V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-i18n="nav_setup">Configuration</span></button>
     </div>
     </div>
   </nav>
@@ -830,7 +830,7 @@
 <!-- Unified source-item details: one accessible surface for Plex/Jellyfin and
      future adapters, instead of provider-specific action-only rows. -->
 <dialog id="source-details" aria-labelledby="source-details-title" aria-describedby="source-details-overview">
-  <button type="button" id="source-details-close" aria-label="Close details">Close</button>
+  <button type="button" id="source-details-close" aria-label="Fermer les détails" data-i18n="wui_close">Fermer</button>
   <div class="source-details-layout">
     <img id="source-details-art" alt="" hidden>
     <div class="source-details-copy">
@@ -845,7 +845,7 @@
 
 <!-- Unified media details: movies and TV shows share this panel -->
 <div id="show-page">
-  <button type="button" id="show-back">‹ Back</button>
+  <button type="button" id="show-back" data-i18n="wui_back">‹ Retour</button>
   <h2 id="show-title" style="margin:4px 0 2px"></h2>
   <div class="hint" id="show-meta"></div>
   <p id="show-overview" hidden></p>
@@ -863,9 +863,9 @@
     <div class="player-actions">
       <label class="sr-only" for="player-speed">Playback speed</label>
       <select id="player-speed" title="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
-      <button id="player-pip" type="button" hidden>Picture in picture</button>
-      <button id="player-fullscreen" type="button" hidden>Fullscreen</button>
-      <button id="player-close" type="button">Close</button>
+      <button id="player-pip" type="button" hidden data-i18n="wui_pip">Image dans l’image</button>
+      <button id="player-fullscreen" type="button" hidden data-i18n="wui_fullscreen">Plein écran</button>
+      <button id="player-close" type="button" data-i18n="wui_close">Fermer</button>
     </div>
   </div>
 </div>
@@ -875,7 +875,7 @@
   <!-- allowfullscreen is redundant next to allow="…fullscreen" and only earns a
      console warning about which one wins. -->
   <iframe id="yt-frame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
-  <div class="bar"><div class="t" id="yt-embed-title"></div><button id="yt-embed-close">Close</button></div>
+  <div class="bar"><div class="t" id="yt-embed-title"></div><button id="yt-embed-close" data-i18n="wui_close">Fermer</button></div>
 </div>
 
 <!-- hls.js (Apache-2.0, https://github.com/video-dev/hls.js) — vendored under
