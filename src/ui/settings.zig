@@ -202,8 +202,8 @@ pub fn hiddenOnMobile(tab: state.SettingsTab) bool {
 fn renderLeftNav(compact: bool) void {
     // Sidebar column — icon rail when compact, icon+label list otherwise.
     var nav = dvui.box(@src(), .{ .dir = .vertical }, .{
-        .min_size_content = .{ .w = if (compact) 48 else 136, .h = 0 },
-        .max_size_content = .{ .w = if (compact) 56 else 152, .h = std.math.floatMax(f32) },
+        .min_size_content = .{ .w = if (compact) 48 else 152, .h = 0 },
+        .max_size_content = .{ .w = if (compact) 56 else 172, .h = std.math.floatMax(f32) },
         .expand = .vertical,
         .background = true,
         .color_fill = @import("color_compat.zig").wrap(theme.colors.bg_surface),

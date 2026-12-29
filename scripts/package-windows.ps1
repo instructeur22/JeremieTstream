@@ -27,6 +27,38 @@ foreach ($f in @("opal.exe", "opal-mcp.exe", "zig-bypassdpi.exe", "torrent_wrapp
 Copy-Item (Join-Path $Root "LICENSE") -Destination $Stage -Force
 Copy-Item (Join-Path $Root "docs\NOTICE.md") -Destination $Stage -Force
 
+# Ressources d'exécution (alignées sur .github/workflows/release.yml) :
+# detectResourceRoot() vérifie la présence de engines\nova2.py à côté de opal.exe ;
+# sans ces fichiers, la recherche torrent, les plugins et la Web UI ne fonctionnent pas.
+if (Test-Path (Join-Path $Root "docs\licenses")) {
+    Copy-Item (Join-Path $Root "docs\licenses") -Destination (Join-Path $Stage "licenses") -Recurse -Force
+}
+Copy-Item (Join-Path $Root "engines") -Destination (Join-Path $Stage "engines") -Recurse -Force
+Get-ChildItem (Join-Path $Stage "engines") -Directory -Recurse -Filter "__pycache__" | Remove-Item -Recurse -Force
+New-Item -ItemType Directory -Force -Path (Join-Path $Stage "scripts"), (Join-Path $Stage "web") | Out-Null
+Copy-Item (Join-Path $Root "scripts\camoufox_bridge.py") -Destination (Join-Path $Stage "scripts\camoufox_bridge.py") -Force
+Copy-Item (Join-Path $Root "web\*") -Destination (Join-Path $Stage "web") -Recurse -Force
+Copy-Item (Join-Path $Root "assets\logo.svg") -Destination (Join-Path $Stage "web\icon.svg") -Force
+Copy-Item (Join-Path $Root "data\plugins-manifest.json") -Destination (Join-Path $Stage "plugins-manifest.json") -Force
+$mangaSfw = Join-Path $Root "data\manga-sources-sfw.json"
+if (Test-Path $mangaSfw) {
+    Copy-Item $mangaSfw -Destination (Join-Path $Stage "manga-sources-sfw.json") -Force
+}
+if (-not (Test-Path (Join-Path $Stage "engines\nova2.py"))) {
+    throw "engines\nova2.py manquant dans le dossier de staging."
+}
+$readme = @"
+JeremieTstream $Version - version portable Windows (x86_64)
+
+Base : OpalPlayer (GPL-3.0) par Palash Deb (@debpalash).
+Depot : https://github.com/instructeur22/JeremieTstream
+Signalements : https://github.com/instructeur22/JeremieTstream/issues
+
+Lancez opal.exe et conservez toutes les DLLs ainsi que les dossiers web/,
+engines/ et scripts/ dans ce repertoire.
+"@
+[System.IO.File]::WriteAllText((Join-Path $Stage "README.txt"), $readme, (New-Object System.Text.UTF8Encoding($false)))
+
 # Récolte des DLLs MINGW64 transitives via BFS sur les en-têtes PE (objdump -p),
 # beaucoup plus rapide et déterministe qu'un point fixe ldd répété.
 $env:MSYSTEM = "MINGW64"
@@ -92,6 +124,12 @@ $sizeMb = [math]::Round((Get-Item $Zip).Length / 1MB, 1)
 Write-Host "> Archive portable créée : $Zip ($sizeMb Mo)" -ForegroundColor Green
 
 if ($SmokeTest) {
+    # Vérifie que les ressources d'exécution indispensables sont bien embarquées
+    foreach ($rel in @("web\index.html", "web\icon.svg", "engines\nova2.py", "plugins-manifest.json", "scripts\camoufox_bridge.py")) {
+        if (-not (Test-Path (Join-Path $Stage $rel))) {
+            throw "Ressource manquante dans le package portable : $rel"
+        }
+    }
     # Lance l'exécutable avec un PATH Windows minimal (sans MSYS2) pour vérifier l'autonomie DLL
     $cleanPath = "$env:SystemRoot\System32;$env:SystemRoot"
     $psi = New-Object System.Diagnostics.ProcessStartInfo

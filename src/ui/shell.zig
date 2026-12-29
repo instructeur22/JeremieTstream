@@ -866,7 +866,7 @@ fn renderPlayerTopNav() void {
             dvui.refresh(null, @src(), null);
         }
     }
-    if (components.iconButtonOverlay(@src(), icons.tvg.lucide.settings, "Settings", false, true)) {
+    if (components.iconButtonOverlay(@src(), icons.tvg.lucide.settings, i18n.t(.nav_settings), false, true)) {
         state.app.router.navigate(.settings);
         dvui.refresh(null, @src(), null);
     }
@@ -1092,11 +1092,11 @@ fn omnibox(narrow: bool) void {
     const scope = search_mod.currentScope();
     var placeholder_buf: [96]u8 = undefined;
     const placeholder: []const u8 = if (scope != .all)
-        std.fmt.bufPrint(&placeholder_buf, "Search {s}…", .{scope.label()}) catch "Search…"
+        i18n.tf(&placeholder_buf, .shell_search_scope, &.{scope.label()})
     else if (narrow)
-        "Search all content…"
+        i18n.t(.shell_search_all_short)
     else
-        "Search all content or paste a link…";
+        i18n.t(.shell_search_all);
     // When the row doubles as the title bar, cap and centre the field so the
     // window always keeps empty row on both sides to grab (browser-style).
     // dvui packs a horizontal box left to right, so centring a capped field
@@ -1477,17 +1477,17 @@ pub fn renderSidebar(layout: sidebar_layout.Layout) void {
     if (sidebarButton(i18n.t(.nav_home), icons.tvg.lucide.house, state.app.router.current == .home, layout.expanded, 8610)) state.app.router.navigate(.home);
     if (sidebarButton(i18n.t(.nav_search), icons.tvg.lucide.search, allContentActive(), layout.expanded, 8611)) openSearch();
     if (sidebarButton(i18n.t(.nav_library), icons.tvg.lucide.library, state.app.router.current == .library or state.app.router.current == .connect, layout.expanded, 8612)) state.app.router.navigate(.library);
-    if (sidebarGroup(.watch, "Watch", layout.expanded)) {
+    if (sidebarGroup(.watch, i18n.t(.shell_group_watch), layout.expanded)) {
         if (sidebarButton(i18n.t(.nav_watching), icons.tvg.lucide.tv, state.app.router.current == .watching, layout.expanded, 8613)) state.app.router.navigate(.watching);
         sidebarSection(&WATCH_SOURCES, layout.expanded, 8700);
     }
-    if (sidebarGroup(.listen, "Listen", layout.expanded)) sidebarSection(&LISTEN_SOURCES, layout.expanded, 8800);
-    if (sidebarGroup(.read, "Read", layout.expanded)) sidebarSection(&READ_SOURCES, layout.expanded, 8900);
-    if (sidebarGroup(.web, "Web", layout.expanded)) {
+    if (sidebarGroup(.listen, i18n.t(.shell_group_listen), layout.expanded)) sidebarSection(&LISTEN_SOURCES, layout.expanded, 8800);
+    if (sidebarGroup(.read, i18n.t(.shell_group_read), layout.expanded)) sidebarSection(&READ_SOURCES, layout.expanded, 8900);
+    if (sidebarGroup(.web, i18n.t(.shell_group_web), layout.expanded)) {
         if (sidebarButton(i18n.t(.nav_browser), iconForTab(.Web), browseSourceActive(.Web), layout.expanded, 8609)) state.navigateToTabNow(.Web);
         sidebarSection(&CONNECTED_SOURCES, layout.expanded, 9000);
     }
-    if (sidebarGroup(.manage, "Manage", layout.expanded)) {
+    if (sidebarGroup(.manage, i18n.t(.shell_group_manage), layout.expanded)) {
         if (comptime !@import("../core/platform_pure.zig").mobile) {
             if (sidebarButton("Agents", icons.tvg.lucide.bot, state.app.router.current == .agents, layout.expanded, 8600)) state.app.router.navigate(.agents);
         }
@@ -1511,12 +1511,12 @@ pub fn renderSidebar(layout: sidebar_layout.Layout) void {
         .color_fill = @import("color_compat.zig").wrap(theme.colors.bg_app),
     });
     defer utility.deinit();
-    if (components.iconButton(@src(), iconForTab(.Settings), "Settings", state.app.router.current == .settings)) state.app.router.navigate(.settings);
+    if (components.iconButton(@src(), iconForTab(.Settings), i18n.t(.nav_settings), state.app.router.current == .settings)) state.app.router.navigate(.settings);
     if (layout.expanded) {
         var space = dvui.box(@src(), .{}, .{ .expand = .horizontal });
         space.deinit();
     }
-    if (components.iconButton(@src(), iconForTab(.Logs), "System and logs", state.app.router.current == .system)) state.app.router.navigate(.system);
+    if (components.iconButton(@src(), iconForTab(.Logs), i18n.t(.shell_logs_tooltip), state.app.router.current == .system)) state.app.router.navigate(.system);
 }
 fn openSearch() void {
     if (search_mod.currentScope() != .all) search_mod.changeSearchScope(.all);
@@ -1862,7 +1862,7 @@ fn renderMoreHub() void {
         defer card.deinit();
         if (hubRow("Now playing", icons.tvg.lucide.play, false, 9800)) pickHub(.player);
     }
-    components.sectionHeader("Manage");
+    components.sectionHeader(i18n.t(.shell_group_manage));
     {
         var card = hubCard(11);
         defer card.deinit();
@@ -2144,10 +2144,10 @@ fn browseSourceSelect(dense: bool) ?state.DrawerTab {
                 state.navigateToTabNow(.Web);
             }
         }
-        browseSourceSection("WATCH", &WATCH_SOURCES, 8100, &picked);
-        browseSourceSection("LISTEN", &LISTEN_SOURCES, 8200, &picked);
-        browseSourceSection("READ", &READ_SOURCES, 8300, &picked);
-        browseSourceSection("WEB & LIBRARIES", &CONNECTED_SOURCES, 8400, &picked);
+        browseSourceSection(i18n.t(.shell_group_watch), &WATCH_SOURCES, 8100, &picked);
+        browseSourceSection(i18n.t(.shell_group_listen), &LISTEN_SOURCES, 8200, &picked);
+        browseSourceSection(i18n.t(.shell_group_read), &READ_SOURCES, 8300, &picked);
+        browseSourceSection(i18n.t(.shell_group_web_libs), &CONNECTED_SOURCES, 8400, &picked);
         // A leaf selection changes the view, including when choosing the
         // already-active source. dvui does not dismiss floating menus for us.
         if (picked != null) popup.close();
@@ -2285,7 +2285,7 @@ fn tabLabel(t: state.DrawerTab) []const u8 {
         .Vndb => i18n.t(.nav_visual_novels),
         .Web => i18n.t(.nav_browser),
         .Anime => i18n.t(.nav_anime),
-        .Drama => "Asian Drama",
+        .Drama => i18n.t(.nav_drama),
         .Podcasts => i18n.t(.nav_podcasts),
         .Radio => i18n.t(.nav_radio),
         .Iptv => i18n.t(.nav_live_tv),
@@ -2296,7 +2296,7 @@ fn tabLabel(t: state.DrawerTab) []const u8 {
         .Jellyfin => "Jellyfin",
         .Plex => "Plex",
         .Audiobooks => i18n.t(.nav_audiobooks),
-        .Opds => "Reading",
+        .Opds => i18n.t(.shell_reading),
         .Plugins => i18n.t(.nav_plugins),
         .Logs => i18n.t(.nav_logs),
         .Settings => i18n.t(.nav_settings),

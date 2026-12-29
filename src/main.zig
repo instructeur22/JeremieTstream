@@ -224,7 +224,7 @@ var owns_handoff_port = true;
 const app_start_options: dvui.App.StartOptions = .{
     .org = "debpalash",
     .app = @import("core/brand.zig").name,
-    .size = .{ .w = 1400.0, .h = 820.0 },
+    .size = .{ .w = 1280.0, .h = 760.0 },
     .title = @import("core/brand.zig").name,
     .vsync = true,
     .hidden = builtin.os.tag == .windows,
