@@ -1406,18 +1406,28 @@ void opal_browser_test_pump(void) {
     static volatile LONG never;
     pump_until(&never, 10);
 }
-void opal_browser_test_focus(void) {
-    if (!view || !view->controller) return;
-    ICoreWebView2Controller_MoveFocus(view->controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-    /* Hidden fixture windows are never foreground, so Win32 may not report
-     * the focus change; the page owns keyboard input from here. */
-    page_focused = 1;
-}
 static HRESULT on_devtools(Handler *h, void *a, void *b) {
     (void)h; (void)b;
     HRESULT hr = (HRESULT)(LONG_PTR)a;
     if (FAILED(hr)) fprintf(stderr, "opal_browser_test_key: CallDevToolsProtocolMethod failed (0x%08lx)\n", (unsigned long)hr);
     return S_OK;
+}
+void opal_browser_test_focus(void) {
+    if (!view || !view->controller) return;
+    /* Keep the fixture HWND non-hidden (without stealing desktop focus) and
+     * enable CDP focus emulation so WebView2 on Windows Server runners does
+     * not drop Input.dispatchKeyEvent text insertion. */
+    if (sdl_hwnd && IsWindow(sdl_hwnd)) ShowWindow(sdl_hwnd, SW_SHOWNOACTIVATE);
+    if (view->web) {
+        Handler *h = handler(&IID_ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, on_devtools, 0, NULL, NULL);
+        if (h) {
+            HRESULT hr = ICoreWebView2_CallDevToolsProtocolMethod(view->web, L"Emulation.setFocusEmulationEnabled", L"{\"enabled\":true}", (void *)h);
+            if (FAILED(hr)) fprintf(stderr, "opal_browser_test_focus: setFocusEmulationEnabled failed (0x%08lx)\n", (unsigned long)hr);
+            handler_release(h);
+        }
+    }
+    ICoreWebView2Controller_MoveFocus(view->controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    page_focused = 1;
 }
 static void devtools_key(const char *type, const char *text, int repeat) {
     if (!view || !view->web) return;
