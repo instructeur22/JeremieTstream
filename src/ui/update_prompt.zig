@@ -38,7 +38,7 @@ pub fn renderSnapshot(value: updater.Snapshot) Action {
     var result: Action = .none;
     const window = dvui.windowRect();
     const width = @max(180, @min(360, window.w - 24));
-    const height: f32 = @as(f32, if (value.last_error_len > 0) 290 else if (value.is_downloading) 270 else 240) + @as(f32, if (width < 360) 20 else 0);
+    const height: f32 = @as(f32, if (value.last_error_len > 0) 320 else if (value.is_downloading) 300 else 280) + @as(f32, if (width < 360) 28 else 0);
     var rect: dvui.Rect = .{ .x = @max(12, window.w - width - 16), .y = @max(12, window.h - height - 78), .w = width, .h = height };
     var open = true;
     var popup = dvui.floatingWindow(@src(), .{ .modal = false, .rect = &rect, .open_flag = &open, .resize = .none, .window_avoid = .none, .stay_above_parent_window = true }, components.dialogOptions(.{ .padding = dvui.Rect.all(16), .background = true, .color_fill = .{ .color = theme.colors.bg_surface }, .border = dvui.Rect.all(1), .color_border = .{ .color = theme.colors.border_subtle }, .corners = theme.dims.rad_lg }));
@@ -75,7 +75,7 @@ pub fn renderSnapshot(value: updater.Snapshot) Action {
     } else if (value.has_update) c.bodyText(@src(), if (value.selection.mode == .website) i18n.t(.upd_website_hint) else i18n.t(.upd_download_hint), theme.colors.text_secondary);
     if (value.last_error_len > 0) c.bodyText(@src(), value.lastError(), theme.colors.warning);
     _ = dvui.spacer(@src(), .{ .expand = .vertical });
-    var actions = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .y = 8 } });
+    var actions = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .y = 8 }, .min_size_content = .{ .h = 36 } });
     _ = dvui.spacer(@src(), .{ .expand = .horizontal });
     const later = c.actionButton(@src(), if (value.is_downloading) i18n.t(.upd_hide) else i18n.t(.upd_later), .secondary, 79102);
     if (@import("builtin").is_test) later_bounds = c.action_bounds_for_test;
