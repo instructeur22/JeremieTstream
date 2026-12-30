@@ -1421,14 +1421,36 @@ static HRESULT on_devtools(Handler *h, void *a, void *b) {
 }
 static void devtools_key(const char *type, const char *text, int repeat) {
     if (!view || !view->web) return;
-    char params[256];
-    wchar_t *literal = js_string(text);
+    char params[512];
+    const char *raw = text ? text : "";
+    int is_enter = raw[0] == '\r' || raw[0] == '\n';
+    unsigned char ch = (unsigned char)raw[0];
+    int vk = is_enter ? 13 : (ch >= 'a' && ch <= 'z') ? (int)(ch - 'a' + 'A') : (int)ch;
+    char code_field[40] = "";
+    if (is_enter) snprintf(code_field, sizeof(code_field), ",\"code\":\"Enter\"");
+    else if (ch >= 'a' && ch <= 'z') snprintf(code_field, sizeof(code_field), ",\"code\":\"Key%c\"", (char)(ch - 'a' + 'A'));
+    else if (ch >= 'A' && ch <= 'Z') snprintf(code_field, sizeof(code_field), ",\"code\":\"Key%c\"", (char)ch);
+    wchar_t *literal = js_string(is_enter && strcmp(type, "char") ? "Enter" : raw);
     char *escaped = literal ? utf8(literal) : NULL;
-    if (!strcmp(type, "keyUp")) snprintf(params, sizeof(params), "{\"type\":\"keyUp\",\"key\":%s}", escaped ? escaped : "\"\"");
-    else snprintf(params, sizeof(params), "{\"type\":\"keyDown\",\"key\":%s,\"text\":%s,\"unmodifiedText\":%s,\"autoRepeat\":%s}", escaped ? escaped : "\"\"", escaped ? escaped : "\"\"", escaped ? escaped : "\"\"", repeat ? "true" : "false");
+    const char *key = escaped ? escaped : "\"\"";
+    if (!strcmp(type, "keyUp")) {
+        snprintf(params, sizeof(params), "{\"type\":\"keyUp\",\"key\":%s%s,\"windowsVirtualKeyCode\":%d,\"nativeVirtualKeyCode\":%d}", key, code_field, vk, vk);
+    } else if (!strcmp(type, "char")) {
+        wchar_t *text_lit = js_string(raw);
+        char *text_esc = text_lit ? utf8(text_lit) : NULL;
+        const char *txt = text_esc ? text_esc : "\"\"";
+        snprintf(params, sizeof(params), "{\"type\":\"char\",\"key\":%s%s,\"text\":%s,\"unmodifiedText\":%s,\"windowsVirtualKeyCode\":%d,\"nativeVirtualKeyCode\":%d,\"autoRepeat\":%s}", key, code_field, txt, txt, vk, vk, repeat ? "true" : "false");
+        free(text_esc);
+        free(text_lit);
+    } else {
+        snprintf(params, sizeof(params), "{\"type\":\"rawKeyDown\",\"key\":%s%s,\"windowsVirtualKeyCode\":%d,\"nativeVirtualKeyCode\":%d,\"autoRepeat\":%s}", key, code_field, vk, vk, repeat ? "true" : "false");
+    }
     wchar_t *w = wide(params);
     Handler *h = handler(&IID_ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, on_devtools, 0, NULL, NULL);
-    if (w && h) ICoreWebView2_CallDevToolsProtocolMethod(view->web, L"Input.dispatchKeyEvent", w, (void *)h);
+    if (w && h) {
+        HRESULT hr = ICoreWebView2_CallDevToolsProtocolMethod(view->web, L"Input.dispatchKeyEvent", w, (void *)h);
+        if (FAILED(hr)) fprintf(stderr, "opal_browser_test_key: dispatch %s failed (0x%08lx)\n", type, (unsigned long)hr);
+    }
     if (h) handler_release(h);
     free(w);
     free(escaped);
@@ -1445,7 +1467,8 @@ void opal_browser_test_key(const char *text, unsigned short code, int command, i
         handle_shortcut((UINT)(unsigned char)c, 1, 0);
         return;
     }
-    devtools_key("keyDown", text, repeat);
+    devtools_key("rawKeyDown", text, repeat);
+    devtools_key("char", text, repeat);
     devtools_key("keyUp", text, repeat);
 }
 int opal_browser_test_attached(void) {
