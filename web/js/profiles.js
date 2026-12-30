@@ -27,7 +27,7 @@ async function loadProfiles() {
     }
     $('profile-kid-form').hidden = !$('profile-kid-target').options.length;
     syncKidForm();
-    $('profile-status').textContent = 'Switching profiles restarts this Opal. Administrator access is required.';
+    $('profile-status').textContent = (typeof tr === 'function' ? tr('web_prof_restart_req', 'Switching profiles restarts JeremieTstream. Administrator access is required.') : 'Switching profiles restarts JeremieTstream. Administrator access is required.');
   } catch (error) { $('profile-status').textContent = error.message; }
 }
 function syncKidForm() {
@@ -52,7 +52,7 @@ $('profile-kid-form').onsubmit = async event => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.pin_of === 'owner' ? (data.error === 'wrong pin' ? 'Wrong main profile PIN.' : 'Enter the main profile PIN to loosen these limits.') : data.error || 'Could not save age limits');
     $('profile-kid-pin').value = '';
-    $('profile-kid-status').textContent = 'Saved (' + data.rating + '). Applies the next time that profile opens.';
+    $('profile-kid-status').textContent = (typeof tr === 'function' ? tr('web_prof_saved_prefix', 'Saved (') : 'Saved (') + data.rating + (typeof tr === 'function' ? tr('web_prof_saved_suffix', '). Applies the next time that profile opens.') : '). Applies the next time that profile opens.');
     await loadProfiles();
   } catch (error) { $('profile-kid-status').textContent = error.message; }
   finally { $('profile-kid-save').disabled = false; }
@@ -67,7 +67,7 @@ $('profile-form').onsubmit = async event => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.pin_of === 'owner' ? 'Enter the owner profile PIN.' : data.error || 'Could not switch profiles');
     $('profile-pin').value = '';
-    $('profile-status').textContent = data.restarting ? 'Opal is restarting. Refresh profiles when it reconnects.' : 'This profile is already active.';
+    $('profile-status').textContent = data.restarting ? (typeof tr === 'function' ? tr('web_prof_restarting', 'JeremieTstream is restarting. Refresh profiles when it reconnects.') : 'JeremieTstream is restarting. Refresh profiles when it reconnects.') : (typeof tr === 'function' ? tr('web_prof_already_active', 'This profile is already active.') : 'This profile is already active.');
   } catch (error) { $('profile-status').textContent = error.message; }
   finally { $('profile-switch').disabled = false; }
 };

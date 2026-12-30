@@ -14,6 +14,7 @@ const translate = @import("../services/translate.zig");
 const recap = @import("../services/recap.zig");
 const translate_pure = @import("../services/translate_pure.zig");
 const text_mod = @import("../core/text.zig");
+const i18n = @import("../core/i18n.zig");
 
 /// Row of Babel actions inside the "Find subtitles" drop-up.
 pub fn pickerRow() void {
@@ -144,7 +145,7 @@ pub fn renderRecapCard() void {
     if (snap.phase != .working) {
         if (components.iconActionButton(@src(), icons.tvg.lucide.@"refresh-cw", "Regenerate", .secondary, 58202)) recap.request(true);
     }
-    if (components.actionButton(@src(), "Close", .secondary, 58203)) recap.card_open = false;
+    if (components.actionButton(@src(), i18n.t(.common_close), .secondary, 58203)) recap.card_open = false;
 
     // Optional auto read-aloud once per fresh result.
     const S = struct {
@@ -161,9 +162,9 @@ pub fn renderRecapCard() void {
 
 /// Settings › Subtitles block.
 pub fn settingsSection() void {
-    components.sectionHeader("Live captions & translation");
+    components.sectionHeader(i18n.t(.babel_title));
 
-    _ = dvui.label(@src(), "Spoken language (live captions)", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.babel_spoken_lbl)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
     });
@@ -181,7 +182,7 @@ pub fn settingsSection() void {
         }
     }
 
-    _ = dvui.label(@src(), "Translate subtitles to", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.babel_translate_lbl)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = theme.spacing.xs },
     });
@@ -198,7 +199,7 @@ pub fn settingsSection() void {
             state.markConfigDirty();
         }
     }
-    _ = dvui.label(@src(), "Uses your local AI model (Settings › AI); a cloud provider only if you chose one there. Lines the model can't translate keep their original text.", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.babel_hint)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
         .margin = .{ .x = 0, .y = 2, .w = 0, .h = theme.spacing.sm },
     });

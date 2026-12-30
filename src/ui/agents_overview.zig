@@ -23,6 +23,7 @@ const home = @import("home.zig");
 const wanted_ui = @import("wanted_ui.zig");
 const state = @import("../core/state.zig");
 const db = @import("../core/db.zig");
+const i18n = @import("../core/i18n.zig");
 const io_global = @import("../core/io_global.zig");
 const source_config = @import("../core/source_config.zig");
 const wanted = @import("../services/wanted.zig");
@@ -326,7 +327,7 @@ fn followCard(w: f32) void {
     components.toggleRow(@src(), "Follow tracked shows", pure.followStatus(&sb, state.app.wanted_follow_tv, tracked_shows), &state.app.wanted_follow_tv);
     if (state.app.wanted_follow_tv != before) {
         wanted.setFollowTv(state.app.wanted_follow_tv);
-        state.showToast(if (state.app.wanted_follow_tv) "Following tracked shows" else "Stopped following shows");
+        state.showToast(if (state.app.wanted_follow_tv) i18n.t(.ag_follow_on) else i18n.t(.ag_follow_off));
     }
     wrapText(@src(), 0, "Adds the newest aired episode of each show you track to the Wanted list.", theme.colors.text_tertiary, true, 4);
     var foot = footerBegin();
@@ -343,12 +344,12 @@ fn tasksCard(w: f32) void {
     components.toggleRow(@src(), "Scheduled agent tasks", pure.tasksStatus(&sb, state.app.agent_tasks_enabled, task_n, tasks_enabled_n, tasks_next_ms, now), &state.app.agent_tasks_enabled);
     if (state.app.agent_tasks_enabled != before) {
         tasks.setMasterEnabled(state.app.agent_tasks_enabled);
-        state.showToast(if (state.app.agent_tasks_enabled) "Scheduled agent tasks on" else "Scheduled agent tasks off");
+        state.showToast(if (state.app.agent_tasks_enabled) i18n.t(.ag_tasks_on) else i18n.t(.ag_tasks_off));
     }
     creditNote();
     // One-click starting points. They only fill in the Add form on the Tasks tab;
     // nothing is created until the user reviews the prompt and presses Add.
-    _ = dvui.label(@src(), "Start from an example", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.ag_start_example)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .font = smallFont(),
         .margin = .{ .x = 0, .y = 8, .w = 0, .h = 2 },
@@ -365,7 +366,7 @@ fn tasksCard(w: f32) void {
     }
     var foot = footerBegin();
     defer foot.deinit();
-    if (components.actionButton(@src(), "Add a task", .primary, 30003)) {
+    if (components.actionButton(@src(), i18n.t(.ag_add_task), .primary, 30003)) {
         tasks_ui.openNewForm();
         open(.tasks);
     }
@@ -380,7 +381,7 @@ fn operatorCard(w: f32) void {
     components.toggleRow(@src(), "Background operator", pure.operatorStatus(&sb, state.app.operator_enabled, spent_cents, state.app.operator_daily_cents, proposals), &state.app.operator_enabled);
     if (state.app.operator_enabled != before) {
         operator.setEnabled(state.app.operator_enabled);
-        state.showToast(if (state.app.operator_enabled) "Background operator on" else "Background operator off");
+        state.showToast(if (state.app.operator_enabled) i18n.t(.ag_operator_on) else i18n.t(.ag_operator_off));
     }
     creditNote();
     dvui.progress(@src(), .{
@@ -428,7 +429,7 @@ fn repairCard(w: f32) void {
     var foot = footerBegin();
     defer foot.deinit();
     if (repair.proposed > 0) {
-        if (components.actionButton(@src(), "Review fixes", .primary, 30008)) open(.activity);
+        if (components.actionButton(@src(), i18n.t(.ag_review_fixes), .primary, 30008)) open(.activity);
     }
     if (components.actionButton(@src(), "Manage", .secondary, 30009)) state.app.router.navigate(.plugins);
 }
@@ -444,7 +445,7 @@ fn automationsOn() usize {
 
 fn renderAutomations(avail_w: f32) void {
     var sum: [40]u8 = undefined;
-    sectionHeader(1, icons.tvg.lucide.zap, "Automations", pure.onSummary(&sum, automationsOn(), 4));
+    sectionHeader(1, icons.tvg.lucide.zap, i18n.t(.ag_automations), pure.onSummary(&sum, automationsOn(), 4));
 
     const slot = MIN_CARD_W + CARD_MARGIN * 2;
     const cols: f32 = @max(1, @floor(avail_w / slot));
@@ -478,7 +479,7 @@ fn renderAutomations(avail_w: f32) void {
 // ── For you ─────────────────────────────────────────────────────────────
 
 fn renderForYou(avail_w: f32) void {
-    sectionHeader(2, icons.tvg.lucide.sparkles, "For you", "");
+    sectionHeader(2, icons.tvg.lucide.sparkles, i18n.t(.ag_for_you), "");
     const card_w = std.math.clamp(avail_w / 6.5, 108, 150);
     var any = renderPicks(card_w);
     // Same one-refresh-per-session kick Home gives the calendar rail.
@@ -494,7 +495,7 @@ fn renderForYou(avail_w: f32) void {
             .padding = .{ .x = 14, .y = 12, .w = 14, .h = 12 },
         });
         defer box.deinit();
-        _ = dvui.label(@src(), "Nothing here yet", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.ag_nothing_here)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
         wrapText(@src(), 0, "Start watching something and it shows up here to pick up where you left off. Track a show and its next episode appears under Coming up.", theme.colors.text_secondary, false, 2);
     }
 }
@@ -567,7 +568,7 @@ fn renderFeedRow(i: usize, now: i64, text_chars: usize) void {
 }
 
 fn renderFeed(avail_w: f32) void {
-    sectionHeader(3, icons.tvg.lucide.history, "What your agents did lately", "");
+    sectionHeader(3, icons.tvg.lucide.history, i18n.t(.ag_recent_activity), "");
     if (feed_n == 0) {
         var box = dvui.box(@src(), .{ .dir = .vertical }, .{
             .expand = .horizontal,
@@ -577,9 +578,9 @@ fn renderFeed(avail_w: f32) void {
             .padding = .{ .x = 14, .y = 12, .w = 14, .h = 12 },
         });
         defer box.deinit();
-        _ = dvui.label(@src(), "Nothing yet", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.ag_nothing_yet)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
         wrapText(@src(), 0, "When your agents act, it shows up here: titles the Wanted list found or is downloading, scheduled task runs and how they went, and fixes the background operator applied or proposes. Turn on an automation above to get started.", theme.colors.text_secondary, false, 2);
-        if (components.actionButton(@src(), "Show the switches", .secondary, 30200)) scroll_info.scrollToOffset(.vertical, 0);
+        if (components.actionButton(@src(), i18n.t(.ag_show_switches), .secondary, 30200)) scroll_info.scrollToOffset(.vertical, 0);
         return;
     }
     const now = io_global.milliTimestamp();

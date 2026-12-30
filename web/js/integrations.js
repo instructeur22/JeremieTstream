@@ -86,7 +86,7 @@ async function loadPlugins(){
     } else if (d.status !== 'fetching') {
       pluginPollRemaining = 0;
     }
-  } catch { $('plug-hint').textContent = 'Could not load plugins.'; }
+  } catch { $('plug-hint').textContent = (typeof tr === 'function' ? tr('web_int_plug_err', 'Could not load plugins.') : 'Could not load plugins.'); }
 }
 $('plug-filter').oninput = renderPlugins;
 $('plug-installed').onchange = renderPlugins;
@@ -144,7 +144,7 @@ $('plug-save').onclick = async () => {
     if ($('plug-token').value) await put('token', $('plug-token').value);
     if ($('plug-debrid-key').value) await put('debrid_key', $('plug-debrid-key').value);
     $('plug-token').value = ''; $('plug-debrid-key').value = '';
-    $('plug-hint').textContent = 'Integrations saved ✓';
+    $('plug-hint').textContent = (typeof tr === 'function' ? tr('web_int_saved', 'Integrations saved ✓') : 'Integrations saved ✓');
     loadPlugins();
   } catch (error) { $('plug-hint').textContent = error.message || 'Could not save integrations.'; }
 };
@@ -155,7 +155,7 @@ $('plug-save').onclick = async () => {
 let traktPoll = null;
 async function loadTrakt() {
   let d;
-  try { d = await api('/trakt'); } catch (e) { $('trakt-hint').textContent = 'Unavailable'; return; }
+  try { d = await api('/trakt'); } catch (e) { $('trakt-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
   $('trakt-id').placeholder = d.has_client_id ? 'set — type to replace' : 'not set';
   $('trakt-secret').placeholder = d.has_client_secret ? 'set — type to replace' : 'not set';
   if (d.connected) {
@@ -169,7 +169,7 @@ async function loadTrakt() {
   } else if (d.needs_reauth) {
     $('trakt-hint').textContent = `Authorization revoked — reconnect to send ${Number(d.queued || 0)} queued`;
   } else {
-    $('trakt-hint').textContent = 'Not connected.';
+    $('trakt-hint').textContent = (typeof tr === 'function' ? tr('web_int_not_connected', 'Not connected.') : 'Not connected.');
   }
   $('trakt-retry').hidden = !d.queued;
   // Only poll while a device auth is in flight, and stop the moment it lands —
@@ -196,7 +196,7 @@ $('trakt-save').onclick = async () => {
   // Empty means "leave alone", same rule as the integrations block above.
   try {
     await saveTraktDrafts();
-    $('trakt-hint').textContent = 'Saved ✓';
+    $('trakt-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓');
     loadTrakt();
   } catch (error) { $('trakt-hint').textContent = error.message; }
 };
@@ -244,7 +244,7 @@ async function syncAccountMutation(params) {
 async function loadSyncAccounts() {
   let data;
   try { data = await api('/sync-accounts'); }
-  catch (_) { $('anilist-hint').textContent = 'Unavailable'; return; }
+  catch (_) { $('anilist-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
   const account = data.anilist || {};
   $('anilist-id').placeholder = account.has_client_id ? 'set — type to replace' : 'required';
   $('anilist-token').placeholder = account.connected ? 'set — type to replace' : 'paste token after authorization';
@@ -261,7 +261,7 @@ async function loadSyncAccounts() {
     ? `Connected${simkl.queued ? ` · ${simkl.queued} queued` : ' · synced'}`
     : simkl.needs_reauth ? `Authorization revoked · reconnect to send ${simkl.queued || 0} queued`
     : simkl.pending ? (simkl.user_code ? `Enter ${simkl.user_code} at simkl.com/pin` : 'Requesting a PIN…')
-    : 'Not connected.';
+    : (typeof tr === 'function' ? tr('web_int_not_connected', 'Not connected.') : 'Not connected.');
   $('simkl-pin').hidden = !simkl.user_code;
   $('simkl-retry').hidden = !simkl.queued;
   if (simkl.pending) scheduleSyncAccountPoll();
@@ -312,7 +312,7 @@ $('simkl-retry').onclick = async () => {
 // ── Suwayomi (Setup › Plugins › Suwayomi) ──
 async function loadSuwayomi() {
   let d;
-  try { d = await api('/suwayomi'); } catch (e) { $('suwa-hint').textContent = 'Unavailable'; return; }
+  try { d = await api('/suwayomi'); } catch (e) { $('suwa-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
   $('suwa-hint').textContent = d.status || (d.running ? 'Running' : 'Stopped');
   if (document.activeElement !== $('suwa-base')) $('suwa-base').value = d.base || '';
 }
@@ -331,19 +331,19 @@ $('suwa-stop').onclick = async () => {
 // ── Helper tools: the programs Opal runs on its host (yt-dlp, Deno, FFmpeg,
 // gallery-dl, Java, Python). Status for everyone who may administer the host;
 // Install puts Opal's own verified copy in Opal's folder.
-const toolSources = { custom:'your own copy', managed:'installed by Opal', bundled:'shipped with Opal', system:'on this computer' };
+const toolSources = { custom:'your own copy', managed:'installed by JeremieTstream', bundled:'shipped with JeremieTstream', system:'on this computer' };
 let toolsTimer = 0;
 async function loadTools() {
   clearTimeout(toolsTimer);
   let d;
   try { d = await api('/tools'); } catch (e) {
-    $('tools-hint').textContent = 'Only an admin can manage the tools on this computer.';
+    $('tools-hint').textContent = (typeof tr === 'function' ? tr('web_int_admin_tools', 'Only an admin can manage the tools on this computer.') : 'Only an admin can manage the tools on this computer.');
     $('tools-list').replaceChildren();
     return;
   }
   const tools = d.tools || [];
   const missing = tools.filter(t => t.state === 'missing' || t.state === 'unusable').length;
-  $('tools-hint').textContent = missing ? missing + ' not installed' : 'Everything Opal needs is ready';
+  $('tools-hint').textContent = missing ? missing + ' not installed' : (typeof tr === 'function' ? tr('web_int_tools_ready', 'Everything JeremieTstream needs is ready') : 'Everything JeremieTstream needs is ready');
   let waiting = false;
   $('tools-list').replaceChildren(...tools.map(t => {
     const row = document.createElement('div');
@@ -364,7 +364,7 @@ async function loadTools() {
       const install = document.createElement('button');
       install.type = 'button';
       install.className = 'quick-btn';
-      install.textContent = 'Install';
+      install.textContent = (typeof tr === 'function' ? tr('web_int_install', 'Install') : 'Install');
       install.onclick = async () => {
         install.disabled = true;
         try { await apiFormMutation('/tools', {action:'install', id:t.id}); }
@@ -416,7 +416,7 @@ function foldSetup(){
 // ── Live TV sources (Setup › Live TV) ──
 async function loadLiveTvSources() {
   let d;
-  try { d = await api('/livetv/sources'); } catch (e) { $('ltv-hint').textContent = 'Unavailable'; return; }
+  try { d = await api('/livetv/sources'); } catch (e) { $('ltv-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
   $('ltv-hint').textContent = d.ingesting
     ? 'Refreshing channels…'
     : d.total + ' channels in your catalog';
@@ -456,8 +456,8 @@ $('ltv-custom-save').onclick = async () => {
     await apiFormMutation('/livetv/sources', {id, action:'save', name:$('ltv-custom-name').value.trim(),
       url:$('ltv-custom').value.trim(), adult:$('ltv-custom-adult').checked ? '1' : '0'});
     $('ltv-custom-name').value = ''; $('ltv-custom').value = ''; $('ltv-custom-adult').checked = false;
-    $('ltv-custom-save').dataset.id = ''; $('ltv-custom-save').textContent = 'Add playlist';
-    $('ltv-hint').textContent = 'Saved ✓'; await loadLiveTvSources();
+    $('ltv-custom-save').dataset.id = ''; $('ltv-custom-save').textContent = (typeof tr === 'function' ? tr('web_int_add_playlist', 'Add playlist') : 'Add playlist');
+    $('ltv-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓'); await loadLiveTvSources();
   } catch (error) { toast(error.message || 'Could not save playlist'); }
 };
 $('ltv-custom-list').addEventListener('click', async event => {
@@ -482,7 +482,7 @@ $('ltv-refresh').onclick = async () => {
 // ── Web UI (Setup › Web UI) ──
 async function loadWebUi() {
   let d;
-  try { d = await api('/webui'); } catch (e) { $('webui-hint').textContent = 'Unavailable'; return; }
+  try { d = await api('/webui'); } catch (e) { $('webui-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
   $('webui-hint').textContent = 'Serving on ' + (d.address || '?') + ':' + d.port
     + (d.running ? '' : ' (stopped)');
 }
@@ -500,8 +500,8 @@ $('webui-off').onclick = async () => {
 // installing software on someone else's machine, so the button only re-checks.
 async function loadAbout() {
   let d;
-  try { d = await api('/about'); } catch (e) { $('about-hint').textContent = 'Unavailable'; return; }
-  let t = 'Opal v' + (d.version || '?');
+  try { d = await api('/about'); } catch (e) { $('about-hint').textContent = (typeof tr === 'function' ? tr('web_common_unavailable', 'Unavailable') : 'Unavailable'); return; }
+  let t = 'JeremieTstream v' + (d.version || '?');
   if (d.checking) t += ' — checking…';
   else if (d.has_update && d.latest) t += ' — v' + d.latest + ' available (update from the desktop app)';
   else if (d.latest) t += ' — up to date';
@@ -696,7 +696,7 @@ $('local-root-add').onclick = async () => {
 };
 $('local-roots').addEventListener('click', async event => {
   const button = event.target.closest('[data-root-remove]'); if (!button) return;
-  if (!confirm('Remove this folder from Opal’s index? Files stay on disk.')) return;
+  if (!confirm((typeof tr === 'function' ? tr('web_int_rm_folder', 'Remove this folder from JeremieTstream’s index? Files stay on disk.') : 'Remove this folder from JeremieTstream’s index? Files stay on disk.'))) return;
   try { await apiFormMutation('/local-library/action', {action:'remove-root', id:button.dataset.rootRemove}); await loadLocalLibrary(); }
   catch (error) { toast(error.message || 'Could not remove folder'); }
 });
@@ -864,7 +864,7 @@ function wireSettings(){
     // with a reverted field and no explanation.
     if (!r.ok) await loadSettings();
     else if (key === 'theme') applyTheme(val);
-    $('cfg-hint').textContent = r.ok ? 'Saved ✓' : (d.error || 'Could not save ' + key);
+    $('cfg-hint').textContent = r.ok ? (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓') : (d.error || 'Could not save ' + key);
   };
   $('cfg-list').querySelectorAll('input[type=checkbox]').forEach(el => el.onchange = () => save(el));
   $('cfg-list').querySelectorAll('input:not([type=checkbox])').forEach(el => {

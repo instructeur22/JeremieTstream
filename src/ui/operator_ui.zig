@@ -18,6 +18,7 @@ const io_global = @import("../core/io_global.zig");
 const operator = @import("../services/operator.zig");
 const view = @import("../services/operator_view_pure.zig");
 const text_view = @import("../services/agent_tasks_view_pure.zig");
+const i18n = @import("../core/i18n.zig");
 
 const Row = operator.Row;
 const MAX_ROWS: usize = 40;
@@ -94,7 +95,7 @@ fn decide(r: *const Row, approve: bool) void {
 fn approveButton(r: *const Row, i: usize) bool {
     const now = io_global.milliTimestamp();
     const armed = armed_id == r.id and now - armed_at_ms < ARM_WINDOW_MS;
-    if (components.actionButton(@src(), if (armed) "Click again to approve" else "Approve", .primary, 20000 + i)) {
+    if (components.actionButton(@src(), if (armed) i18n.t(.op_approve_confirm) else i18n.t(.op_approve), .primary, 20000 + i)) {
         if (armed) return true;
         armed_id = r.id;
         armed_at_ms = now;
@@ -155,7 +156,7 @@ fn renderControls() void {
     if (state.app.operator_enabled != before) {
         const now_on = state.app.operator_enabled;
         operator.setEnabled(now_on);
-        state.showToast(if (now_on) "Background operator on" else "Background operator off");
+        state.showToast(if (now_on) i18n.t(.ag_operator_on) else i18n.t(.ag_operator_off));
         dirty = true;
     }
 
@@ -169,7 +170,7 @@ fn renderControls() void {
         );
         if (state.app.operator_picks_enabled != picks_before) {
             state.markConfigDirty();
-            state.showToast(if (state.app.operator_picks_enabled) "Picks will use your watch history" else "Picks no longer use your watch history");
+            state.showToast(if (state.app.operator_picks_enabled) i18n.t(.op_picks_on) else i18n.t(.op_picks_off));
             dirty = true;
         }
     }
@@ -178,7 +179,7 @@ fn renderControls() void {
     {
         var line = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .x = 0, .y = 10, .w = 0, .h = 4 } });
         defer line.deinit();
-        _ = dvui.label(@src(), "Spent", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .gravity_y = 0.5, .min_size_content = .{ .w = 80, .h = 0 } });
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.op_spent)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .gravity_y = 0.5, .min_size_content = .{ .w = 80, .h = 0 } });
         _ = dvui.label(@src(), "{s}", .{view.spendText(&spend_buf, spent_cents, state.app.operator_daily_cents)}, .{
             .color_text = @import("color_compat.zig").wrap(if (spent_cents >= state.app.operator_daily_cents) theme.colors.warning else theme.colors.text_primary),
             .gravity_y = 0.5,
@@ -199,7 +200,7 @@ fn renderControls() void {
     {
         var line = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
         defer line.deinit();
-        _ = dvui.label(@src(), "Daily limit", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .gravity_y = 0.5, .min_size_content = .{ .w = 80, .h = 0 } });
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.op_daily_limit)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .gravity_y = 0.5, .min_size_content = .{ .w = 80, .h = 0 } });
         const sel = view.limitIndex(state.app.operator_daily_cents);
         if (tasks_ui.compactSegment(@src(), &view.limit_labels, sel orelse view.limit_labels.len)) |i| {
             state.app.operator_daily_cents = view.limit_presets[i];
@@ -212,8 +213,8 @@ fn renderControls() void {
 fn renderEmpty() void {
     var card = cardBox(@src(), 0);
     defer card.deinit();
-    _ = dvui.label(@src(), "Nothing to show yet", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
-    _ = dvui.label(@src(), "When the operator helps, it shows up here: the other titles it found for something on your Wanted list, and any source address it proposes that waits for your OK. Jobs and what they cost are kept for review.", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.op_empty_title)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary) });
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.op_empty_body)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .expand = .horizontal,
         .margin = .{ .x = 0, .y = 2, .w = 0, .h = 6 },
@@ -246,7 +247,7 @@ fn renderProposal(i: usize, now: i64) void {
         });
         var acts = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_x = 1.0, .gravity_y = 0.5 });
         defer acts.deinit();
-        if (components.actionButton(@src(), "Reject", .secondary, 20100 + i)) decide(r, false);
+        if (components.actionButton(@src(), i18n.t(.op_reject), .secondary, 20100 + i)) decide(r, false);
         if (approveButton(r, i)) decide(r, true);
     }
     {
@@ -259,7 +260,7 @@ fn renderProposal(i: usize, now: i64) void {
     }
     {
         var tbuf: [24]u8 = undefined;
-        _ = dvui.label(@src(), "Proposed {s}. Nothing changes until you approve.", .{view.relativeText(&tbuf, r.created_ms, now)}, .{
+        _ = dvui.label(@src(), "{s}", .{blk: { var ob: [160]u8 = undefined; break :blk i18n.tf(&ob, .op_proposed_fmt, &.{view.relativeText(&tbuf, r.created_ms, now)}); }}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
             .font = smallFont(),
             .margin = .{ .x = 0, .y = 2, .w = 0, .h = 0 },

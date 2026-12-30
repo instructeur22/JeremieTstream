@@ -4,6 +4,7 @@ const player = @import("../player/player.zig");
 const c = @import("../core/c.zig");
 const logs = @import("../core/logs.zig");
 const paths = @import("../core/paths.zig");
+const i18n = @import("../core/i18n.zig");
 
 const WorkspacePlayer = struct {
     source_url: []const u8,
@@ -69,13 +70,13 @@ pub fn scanWorkspaces() void {
 /// Save workspace under the given name (sanitized — see workspace_pure).
 pub fn saveWorkspaceNamed(allocator: std.mem.Allocator, raw_name: []const u8) void {
     if (state.app.incognito_mode) {
-        state.showToast("Cannot save workspace in incognito mode");
+        state.showToast(i18n.t(.ws_no_incognito));
         return;
     }
     var name_buf: [64]u8 = undefined;
     const name = @import("workspace_pure.zig").sanitizeName(&name_buf, raw_name);
     if (name.len == 0) {
-        state.showToast("Invalid workspace name");
+        state.showToast(i18n.t(.ws_invalid_name));
         return;
     }
 
@@ -146,28 +147,28 @@ pub fn saveWorkspaceNamed(allocator: std.mem.Allocator, raw_name: []const u8) vo
     const ws_dir = workspacesDir(&dir_buf);
     var path_buf: [640]u8 = undefined;
     const save_path = std.fmt.bufPrint(&path_buf, "{s}/{s}.json", .{ ws_dir, name }) catch {
-        state.showToast("Path too long");
+        state.showToast(i18n.t(.ws_path_too_long));
         return;
     };
 
     const out_file = @import("../core/io_global.zig").cwdCreateFile(save_path, .{ .truncate = true }) catch {
-        state.showToast("Failed to create workspace file");
+        state.showToast(i18n.t(.ws_create_err));
         return;
     };
     defer out_file.close(@import("../core/io_global.zig").io());
 
     const json_bytes = std.json.Stringify.valueAlloc(allocator, data, .{ .whitespace = .indent_2 }) catch {
-        state.showToast("Failed to serialize workspace");
+        state.showToast(i18n.t(.ws_serialize_err));
         return;
     };
     defer allocator.free(json_bytes);
     @import("../core/io_global.zig").writeAll(out_file, json_bytes) catch {
-        state.showToast("Failed to write workspace");
+        state.showToast(i18n.t(.ws_write_err));
         return;
     };
 
     logs.pushLog("info", "workspace", "Workspace saved", false);
-    state.showToast("Workspace saved");
+    state.showToast(i18n.t(.ws_saved));
 
     // Refresh the workspace list
     scanWorkspaces();
@@ -179,32 +180,32 @@ pub fn loadWorkspaceNamed(allocator: std.mem.Allocator, raw_name: []const u8) vo
     var name_buf: [64]u8 = undefined;
     const name = @import("workspace_pure.zig").sanitizeName(&name_buf, raw_name);
     if (name.len == 0) {
-        state.showToast("Invalid workspace name");
+        state.showToast(i18n.t(.ws_invalid_name));
         return;
     }
     var dir_buf: [512]u8 = undefined;
     const ws_dir = workspacesDir(&dir_buf);
     var path_buf: [640]u8 = undefined;
     const load_path = std.fmt.bufPrint(&path_buf, "{s}/{s}.json", .{ ws_dir, name }) catch {
-        state.showToast("Path too long");
+        state.showToast(i18n.t(.ws_path_too_long));
         return;
     };
 
     const file = @import("../core/io_global.zig").cwdOpenFile(load_path, .{}) catch {
-        state.showToast("Workspace not found");
+        state.showToast(i18n.t(.ws_not_found));
         return;
     };
     defer file.close(@import("../core/io_global.zig").io());
 
     const max_bytes = 1024 * 1024 * 5;
     const contents = @import("../core/io_global.zig").readToEndAlloc(file, allocator, max_bytes) catch {
-        state.showToast("Failed to read workspace");
+        state.showToast(i18n.t(.ws_read_err));
         return;
     };
     defer allocator.free(contents);
 
     var parsed = std.json.parseFromSlice(WorkspaceData, allocator, contents, .{ .ignore_unknown_fields = true }) catch {
-        state.showToast("Workspace file corrupted");
+        state.showToast(i18n.t(.ws_corrupted));
         return;
     };
     defer parsed.deinit();
@@ -278,9 +279,9 @@ pub fn loadWorkspaceNamed(allocator: std.mem.Allocator, raw_name: []const u8) vo
     if (any_success) {
         state.app.active_player_idx = 0;
         logs.pushLog("info", "workspace", "Workspace loaded", false);
-        state.showToast("Workspace restored");
+        state.showToast(i18n.t(.ws_restored));
     } else {
-        state.showToast("Workspace was empty");
+        state.showToast(i18n.t(.ws_empty));
     }
 }
 

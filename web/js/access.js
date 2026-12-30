@@ -22,11 +22,11 @@ async function loadAccess(){
     $('acc-machine-network').hidden = !d.can_manage_machine;
     if (accCanManageUsers) await loadAccessUsers();
     $('acc-token').value = d.token_masked || '••••••••';
-    $('acc-token-show').textContent = 'Show';
+    $('acc-token-show').textContent = (typeof tr === 'function' ? tr('web_acc_show', 'Show') : 'Show');
     $('acc-bind').value = d.bind || 'lan';
     $('acc-port').value = d.port || 41595;
     renderBindWarn(d.bind, d.lan_ip, d.port);
-  } catch { $('acc-hint').textContent = 'Could not load access settings.'; }
+  } catch { $('acc-hint').textContent = (typeof tr === 'function' ? tr('web_acc_load_err', 'Could not load access settings.') : 'Could not load access settings.'); }
 }
 
 async function loadAccessUsers(){
@@ -34,7 +34,7 @@ async function loadAccessUsers(){
   const users = d.users || [];
   $('acc-users').innerHTML = users.map(user => `<div class="acc-user">
     <span><strong>${esc(user.username)}</strong>${user.is_admin ? ' · Administrator' : ''}<small>${user.sessions || 0} signed-in device${user.sessions === 1 ? '' : 's'}</small></span>
-    <button class="danger" data-user-delete="${user.id}"${user.is_self ? ' disabled title="Current account"' : ''}>Remove</button>
+    <button class="danger" data-user-delete="${user.id}"${user.is_self ? ' disabled title="' + (typeof tr === 'function' ? tr('web_acc_current', 'Current account') : 'Current account') + '"' : ''}>${typeof tr === 'function' ? tr('web_common_remove', 'Remove') : 'Remove'}</button>
   </div>`).join('') || '<div class="hint">No accounts.</div>';
   $('acc-users').querySelectorAll('[data-user-delete]').forEach(button => button.onclick = async () => {
     const name = button.closest('.acc-user').querySelector('strong').textContent;
@@ -51,15 +51,15 @@ $('acc-user-form').onsubmit = async event => {
   const username = $('acc-user-name').value.trim();
   const password = $('acc-user-password').value;
   if (username.length < 3 || password.length < 8) {
-    $('acc-users-hint').textContent = 'Use a 3–32 character username and a password of at least 8 characters.';
+    $('acc-users-hint').textContent = (typeof tr === 'function' ? tr('web_acc_user_rules', 'Use a 3–32 character username and a password of at least 8 characters.') : 'Use a 3–32 character username and a password of at least 8 characters.');
     return;
   }
   const button = $('acc-user-add');
-  button.disabled = true; button.textContent = 'Adding…';
+  button.disabled = true; button.textContent = (typeof tr === 'function' ? tr('web_acc_adding', 'Adding…') : 'Adding…');
   const body = 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
     + '&admin=' + ($('acc-user-admin').checked ? '1' : '0');
   const { ok, d } = await apiPost('/users/create', body);
-  button.disabled = false; button.textContent = 'Add account';
+  button.disabled = false; button.textContent = (typeof tr === 'function' ? tr('web_acc_add_account', 'Add account') : 'Add account');
   $('acc-users-hint').textContent = ok ? 'Account added.' : (d.error || 'Could not add account.');
   if (ok) {
     $('acc-user-name').value = $('acc-user-password').value = '';
@@ -69,8 +69,8 @@ $('acc-user-form').onsubmit = async event => {
 };
 function renderBindWarn(bind, ip, port){
   const w = $('acc-bind-warn');
-  if (bind === 'loopback') { w.className = 'hint'; w.textContent = 'Only this machine can reach the server.'; }
-  else { w.className = 'hint acc-warn'; w.textContent = 'Anyone on your network who can sign in can reach Opal' + (ip ? ' at http://' + ip + ':' + port : '') + '. The session cookie travels over plain HTTP.'; }
+  if (bind === 'loopback') { w.className = 'hint'; w.textContent = (typeof tr === 'function' ? tr('web_acc_loopback', 'Only this machine can reach the server.') : 'Only this machine can reach the server.'); }
+  else { w.className = 'hint acc-warn'; w.textContent = (typeof tr === 'function' ? tr('web_acc_lan_prefix', 'Anyone on your network who can sign in can reach JeremieTstream') : 'Anyone on your network who can sign in can reach JeremieTstream') + (ip ? ' at http://' + ip + ':' + port : '') + '. The session cookie travels over plain HTTP.'; }
 }
 
 $('acc-pw-save').onclick = async () => {
@@ -78,15 +78,15 @@ $('acc-pw-save').onclick = async () => {
   const nw = $('acc-pw-new').value, cf = $('acc-pw-conf').value;
   // Mirror of access_pure.checkPasswordChange so the common mistakes are
   // caught without a round trip; the server re-checks regardless.
-  if (nw.length < 8) return void ($('acc-pw-hint').textContent = 'Password must be at least 8 characters.');
-  if (nw !== cf) return void ($('acc-pw-hint').textContent = 'New password and confirmation do not match.');
+  if (nw.length < 8) return void ($('acc-pw-hint').textContent = (typeof tr === 'function' ? tr('web_acc_pw_short', 'Password must be at least 8 characters.') : 'Password must be at least 8 characters.'));
+  if (nw !== cf) return void ($('acc-pw-hint').textContent = (typeof tr === 'function' ? tr('web_acc_pw_mismatch', 'New password and confirmation do not match.') : 'New password and confirmation do not match.'));
   let body = 'password=' + encodeURIComponent(nw) + '&confirm=' + encodeURIComponent(cf);
   body += accViaToken
     ? '&username=' + encodeURIComponent($('acc-pw-user').value.trim())
     : '&current=' + encodeURIComponent($('acc-pw-cur').value);
-  btn.disabled = true; btn.textContent = 'Saving…';
+  btn.disabled = true; btn.textContent = (typeof tr === 'function' ? tr('web_acc_saving', 'Saving…') : 'Saving…');
   const { ok, d } = await apiPost('/password', body);
-  btn.disabled = false; btn.textContent = 'Set password';
+  btn.disabled = false; btn.textContent = (typeof tr === 'function' ? tr('web_acc_set_pw', 'Set password') : 'Set password');
   const msg = ok
     ? 'Password updated ✓ ' + (d.revoked || 0) + ' other session(s) signed out.'
     : (d.error || 'Could not set the password.');
@@ -102,9 +102,9 @@ $('acc-pw-save').onclick = async () => {
 
 $('acc-revoke').onclick = async () => {
   const btn = $('acc-revoke');
-  btn.disabled = true; btn.textContent = 'Signing out…';
+  btn.disabled = true; btn.textContent = (typeof tr === 'function' ? tr('web_acc_signing_out', 'Signing out…') : 'Signing out…');
   const { ok, d } = await apiPost('/revoke-all');
-  btn.disabled = false; btn.textContent = 'Sign out all other devices';
+  btn.disabled = false; btn.textContent = (typeof tr === 'function' ? tr('web_acc_signout_all', 'Sign out all other devices') : 'Sign out all other devices');
   // Refresh before reporting, for the same reason as the password hint above.
   await loadAccess();
   $('acc-sess-hint').textContent = ok
@@ -114,7 +114,7 @@ $('acc-revoke').onclick = async () => {
 $('acc-token-show').onclick = async () => {
   const btn = $('acc-token-show');
   if (btn.textContent === 'Hide') return void (loadAccess());
-  try { const d = await api('/access/token'); $('acc-token').value = d.token || ''; btn.textContent = 'Hide'; }
+  try { const d = await api('/access/token'); $('acc-token').value = d.token || ''; btn.textContent = (typeof tr === 'function' ? tr('web_acc_hide', 'Hide') : 'Hide'); }
   catch { $('acc-token').value = 'unavailable'; }
 };
 $('acc-token-copy').onclick = async () => {
@@ -122,16 +122,16 @@ $('acc-token-copy').onclick = async () => {
   try {
     const d = await api('/access/token');
     await navigator.clipboard.writeText(d.token || '');
-    btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = 'Copy token', 1500);
-  } catch { btn.textContent = 'Copy failed'; setTimeout(() => btn.textContent = 'Copy token', 1500); }
+    btn.textContent = (typeof tr === 'function' ? tr('web_acc_copied', 'Copied ✓') : 'Copied ✓'); setTimeout(() => btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_tok', 'Copy token') : 'Copy token'), 1500);
+  } catch { btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_err', 'Copy failed') : 'Copy failed'); setTimeout(() => btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_tok', 'Copy token') : 'Copy token'), 1500); }
 };
 $('acc-token-rotate').onclick = async () => {
   if (!confirm('Rotate the API token? The browser extension and any scripts using the old token stop working until re-paired.')) return;
   const btn = $('acc-token-rotate');
-  btn.disabled = true; btn.textContent = 'Rotating…';
+  btn.disabled = true; btn.textContent = (typeof tr === 'function' ? tr('web_acc_rotating', 'Rotating…') : 'Rotating…');
   const { ok, d } = await apiPost('/token/rotate');
-  btn.disabled = false; btn.textContent = 'Rotate token';
-  if (ok) { $('acc-token').value = d.token || ''; $('acc-token-show').textContent = 'Hide'; }
+  btn.disabled = false; btn.textContent = (typeof tr === 'function' ? tr('web_acc_rotate', 'Rotate token') : 'Rotate token');
+  if (ok) { $('acc-token').value = d.token || ''; $('acc-token-show').textContent = (typeof tr === 'function' ? tr('web_acc_hide', 'Hide') : 'Hide'); }
   loadAccess();
 };
 
@@ -141,17 +141,17 @@ $('acc-bind-save').onclick = async () => {
   if (!confirm('Apply network changes? The server restarts' +
       (changingPort ? ' on port ' + port + ' — this page will need reloading at the new address.' : ' and this page may briefly disconnect.'))) return;
   const btn = $('acc-bind-save');
-  btn.disabled = true; btn.textContent = 'Applying…';
+  btn.disabled = true; btn.textContent = (typeof tr === 'function' ? tr('web_acc_applying', 'Applying…') : 'Applying…');
   const { ok, d } = await apiPost('/bind', 'mode=' + encodeURIComponent(mode) + '&port=' + encodeURIComponent(port));
-  btn.disabled = false; btn.textContent = 'Apply';
+  btn.disabled = false; btn.textContent = (typeof tr === 'function' ? tr('web_acc_apply', 'Apply') : 'Apply');
   if (!ok) { $('acc-bind-warn').className = 'hint acc-warn'; $('acc-bind-warn').textContent = d.error || 'Could not apply.'; return; }
   $('acc-bind-warn').className = 'hint';
-  $('acc-bind-warn').textContent = 'Applied — server restarting on ' + d.bind + ':' + d.port + '.';
+  $('acc-bind-warn').textContent = (typeof tr === 'function' ? tr('web_acc_applied_prefix', 'Applied — server restarting on ') : 'Applied — server restarting on ') + d.bind + ':' + d.port + '.';
 };
 $('setup-install').onclick = async () => {
-  $('setup-install').textContent = 'Installing…'; $('setup-install').disabled = true;
+  $('setup-install').textContent = (typeof tr === 'function' ? tr('web_acc_installing', 'Installing…') : 'Installing…'); $('setup-install').disabled = true;
   try { const d = await api('/setup/sources'); $('setup-install').textContent = (d.installed || 0) + ' sources installed ✓'; browseLoaded = false; }
-  catch { $('setup-install').textContent = 'Failed'; $('setup-install').disabled = false; }
+  catch { $('setup-install').textContent = (typeof tr === 'function' ? tr('web_acc_failed', 'Failed') : 'Failed'); $('setup-install').disabled = false; }
 };
 // ── Add a download (Activity) ──
 // Magnets go to /load (torrent session); plain URLs to the segmented HTTP
@@ -159,14 +159,14 @@ $('setup-install').onclick = async () => {
 $('dl-go').onclick = async () => {
   const u = $('dl-url').value.trim();
   if (!u) return;
-  $('dl-hint').textContent = 'Starting…';
+  $('dl-hint').textContent = (typeof tr === 'function' ? tr('web_acc_starting', 'Starting…') : 'Starting…');
   const magnet = /^magnet:/i.test(u);
   try {
     const d = await apiMutation((magnet ? '/load?url=' : '/download/url?url=') + encodeURIComponent(u));
     const ok = d && (d.ok === undefined || d.ok);
     $('dl-hint').textContent = ok ? 'Started ✓' : (d.error || 'Could not start.');
     if (ok) { $('dl-url').value = ''; loadActivity(); }
-  } catch { $('dl-hint').textContent = 'Failed — is the URL reachable?'; }
+  } catch { $('dl-hint').textContent = (typeof tr === 'function' ? tr('web_acc_dl_err', 'Failed — is the URL reachable?') : 'Failed — is the URL reachable?'); }
 };
 $('dl-url').addEventListener('keydown', e => { if (e.key === 'Enter') $('dl-go').click(); });
 

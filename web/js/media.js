@@ -33,7 +33,7 @@ async function runAnime(){
   const generation = ++animeBrowseGeneration;
   clearInterval(animeEpisodeWatch); ++animeEpisodeGeneration;
   clearInterval(animePlaybackWatch); clearInterval(animeWatch);
-  $('anime-hint').textContent = 'Searching anime…';
+  $('anime-hint').textContent = (typeof tr === 'function' ? tr('web_med_searching_anime', 'Searching anime…') : 'Searching anime…');
   renderAnimeResults([], true); $('anime-episodes').innerHTML = ''; lastHtml.animeEpisodes = '';
   $('anime-more').style.display = 'none';
   try {
@@ -60,7 +60,7 @@ function renderAnimeResults(rs, loading = false){
     <div class="card ${r.poster ? '' : 'poster-missing'}">
       ${r.poster ? `<img src="${esc(r.poster)}" alt="" loading="lazy" decoding="async">` : ''}
       <div class="jf-card-actions">
-        <button class="anime-details" data-details="${i}" aria-label="Details">${mediaIcon('info')}</button>
+        <button class="anime-details" data-details="${i}" aria-label="${typeof tr === 'function' ? tr('web_common_details', 'Details') : 'Details'}">${mediaIcon('info')}</button>
         <button class="play" data-idx="${i}" aria-label="Episodes">${mediaIcon('play')}</button>
       </div>
       <div class="cap" title="${esc(r.name)}">${esc(r.name)}</div>
@@ -91,7 +91,7 @@ async function loadAnimeEpisodes(idx){
   $('anime-episodes').innerHTML = '<div class="empty"><span class="spin"></span></div>';
   lastHtml.animeEpisodes = '';
   try { await api('/anime/episodes?idx=' + idx); }
-  catch { $('anime-episodes').textContent = 'Could not load episodes. Try again.'; return; }
+  catch { $('anime-episodes').textContent = (typeof tr === 'function' ? tr('web_med_ep_err', 'Could not load episodes. Try again.') : 'Could not load episodes. Try again.'); return; }
   if (generation !== animeEpisodeGeneration) return;
   let tries = 0;
   animeEpisodeWatch = settledInterval(async () => {
@@ -160,7 +160,7 @@ $('mu-source').onchange = async () => {
   const gen = ++musicGeneration;
   clearInterval(muWatch);
   try { await api('/music/source?id=' + encodeURIComponent($('mu-source').value)); }
-  catch { $('mu-hint').textContent = 'Could not switch music source.'; return; }
+  catch { $('mu-hint').textContent = (typeof tr === 'function' ? tr('web_med_mu_switch_err', 'Could not switch music source.') : 'Could not switch music source.'); return; }
   if (gen !== musicGeneration || currentPage !== 'music') return;
   $('mu-results').innerHTML = ''; lastHtml.music = '';
   runMusic();
@@ -244,7 +244,7 @@ let novelIdx = 0;
 function loadNovels(){ pollNovels(); }
 function runNovels(){
   const q = $('nv-q').value.trim(); if (!q) return;
-  $('nv-hint').textContent = 'Searching…';
+  $('nv-hint').textContent = (typeof tr === 'function' ? tr('web_common_searching', 'Searching…') : 'Searching…');
   renderNovels({view:'search', results:[], loading:true});
   novelAction('/novels/search?q=' + encodeURIComponent(q));
 }
@@ -255,7 +255,7 @@ async function novelAction(path){
     await api(path);
     if (generation === novelGeneration) pollNovels();
   } catch {
-    if (generation === novelGeneration) $('nv-hint').textContent = 'Could not load novels. Try again.';
+    if (generation === novelGeneration) $('nv-hint').textContent = (typeof tr === 'function' ? tr('web_med_nv_err', 'Could not load novels. Try again.') : 'Could not load novels. Try again.');
   }
 }
 function pollNovels(){
@@ -273,7 +273,7 @@ function pollNovels(){
     } catch {
       if (generation === novelGeneration) {
         clearInterval(nvWatch);
-        $('nv-hint').textContent = 'Could not load novels. Try again.';
+        $('nv-hint').textContent = (typeof tr === 'function' ? tr('web_med_nv_err', 'Could not load novels. Try again.') : 'Could not load novels. Try again.');
       }
     }
   }, BROWSE_POLL_MS, true);
@@ -284,7 +284,7 @@ function renderNovels(d){
   let more = $('nv-more');
   if (!more) {
     more = document.createElement('button');
-    more.id = 'nv-more'; more.className = 'more'; more.textContent = 'Load more';
+    more.id = 'nv-more'; more.className = 'more'; more.textContent = (typeof tr === 'function' ? tr('web_common_load_more', 'Load more') : 'Load more');
     $('nv-results').after(more);
     more.onclick = () => novelAction('/novels/more');
   }
@@ -377,7 +377,7 @@ function renderAbs(d){
     const html = `<div class="hint">${esc(audio.title || 'Audio files')} · ${audio.returned || 0} available of ${audio.total || 0}</div>`
       + (audio.complete_book ? '<div class="hint">Book tracks advance automatically and resume across files.</div><button class="more" id="abs-play-book">Play book from saved position</button>' : '<div class="hint">Choose an individual audio file or podcast episode.</div>')
       + (audio.loading ? '<div class="empty"><span class="spin"></span> Loading audio files…</div>' : tracks.map(track =>
-        `<div class="result"><div class="t">${esc(track.title)}</div><div class="m"><span class="src">${track.episode ? 'Podcast episode' : 'Audio track'}</span><button class="play" data-audio="${track.index}">Play on Opal</button></div></div>`).join('')
+        `<div class="result"><div class="t">${esc(track.title)}</div><div class="m"><span class="src">${track.episode ? 'Podcast episode' : 'Audio track'}</span><button class="play" data-audio="${track.index}">Play on JeremieTstream</button></div></div>`).join('')
         || '<div class="empty">No playable audio files found.</div>');
     const changed = setSafeHtml(target, html);
     if ($('abs-play-book')) $('abs-play-book').onclick = async () => {
@@ -389,7 +389,7 @@ function renderAbs(d){
         button.disabled = true;
         try {
           await apiMutation('/abs/audio?idx=' + encodeURIComponent(button.dataset.audio) + '&generation=' + encodeURIComponent(audio.generation));
-          button.textContent = 'Sent'; toast('Playing selected audio file on Opal');
+          button.textContent = 'Sent'; toast((typeof tr === 'function' ? tr('web_med_playing_audio', 'Playing selected audio file on JeremieTstream') : 'Playing selected audio file on JeremieTstream'));
         } catch (error) { button.disabled = false; toast(error.message || 'Could not play this audio file'); }
       };
     });
@@ -468,7 +468,7 @@ function renderOpds(d){
   $('opds-crumbs').innerHTML = d.depth > 0 ? '<button class="more" id="opds-back">‹ Back</button>' : d.discovery ? `<span class="src">Discover</span>${(d.categories || []).map(c => `<button class="more" data-opds-category="${Number(c.index)}">${esc(c.title)}</button>`).join('')}` : '';
   $('opds-crumbs').querySelectorAll('[data-opds-category]').forEach(button => button.onclick = async () => {
     try { await apiMutation('/opds/category?idx=' + button.dataset.opdsCategory); pollOpds(); }
-    catch { $('opds-hint').textContent = 'Could not load this collection. Try again.'; }
+    catch { $('opds-hint').textContent = (typeof tr === 'function' ? tr('web_med_opds_err', 'Could not load this collection. Try again.') : 'Could not load this collection. Try again.'); }
   });
   if ($('opds-back')) $('opds-back').onclick = () => { apiMutation('/opds/back').catch(()=>{}); pollOpds(); };
   const target = $('opds-results');
@@ -555,7 +555,7 @@ function renderPlex(d){
         ${browsing && !r.folder ? `<button class="plex-watched" data-id="${esc(r.id || '')}" data-enabled="${!r.played}" aria-label="${r.played ? 'Mark unwatched' : 'Mark watched'}" title="${r.played ? 'Mark unwatched' : 'Mark watched'}">${r.played ? '&#10003;' : '&#9675;'}</button>` : ''}
         ${browsing && !r.folder ? `<select class="plex-rating" data-id="${esc(r.id || '')}" aria-label="Rate ${esc(r.title)}">${plexRatingOptions(r.rating)}</select>` : ''}
         ${browsing ? `<button class="plex-details" data-i="${i}">Details</button>` : ''}
-        <button class="play" data-i="${i}" data-id="${browsing ? esc(r.id || '') : ''}">${browsing ? (r.folder ? 'Open' : (r.progress && !r.played ? 'Resume on Opal' : 'Play on Opal')) : 'Open'}</button></div>
+        <button class="play" data-i="${i}" data-id="${browsing ? esc(r.id || '') : ''}">${browsing ? (r.folder ? 'Open' : (r.progress && !r.played ? 'Resume on Opal' : 'Play on JeremieTstream')) : 'Open'}</button></div>
       ${items && r.duration && r.progress ? `<div class="plex-progress"><i style="width:${Math.min(100,Math.round(r.progress/r.duration*100))}%"></i></div>` : ''}
     </div>`).join('') || (d.connected ? '<div class="empty">Nothing here</div>' : '');
   if (!setSafeHtml(target, html)) return;

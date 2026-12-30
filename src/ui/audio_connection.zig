@@ -9,6 +9,7 @@ const player = @import("../player/player.zig");
 const theme = @import("theme.zig");
 const components = @import("components.zig");
 const icons = @import("icons");
+const i18n = @import("../core/i18n.zig");
 var saw_entrance_for_test = false;
 
 var connections: pure.Connections = .{};
@@ -105,7 +106,7 @@ fn recoverDroppedAudio() void {
     }
 
     dropped_audio = .{};
-    if (recovered) state.showToast("Audio output could not be opened. Switched to automatic output.");
+    if (recovered) state.showToast(i18n.t(.audio_open_fallback));
 }
 
 pub fn render() void {
@@ -168,7 +169,7 @@ pub fn render() void {
                             missing_output = .{};
                             arrived = null;
                             arrived_missing = .{};
-                            state.showToast(if (was_playing) "Audio output disconnected. Paused." else "Audio output disconnected. Switched to automatic output.");
+                            state.showToast(if (was_playing) i18n.t(.audio_disc_paused) else i18n.t(.audio_disc_auto));
                         }
                     }
                 } else missing_output = .{};
@@ -187,7 +188,7 @@ pub fn render() void {
                         if (arrived_missing.update(device.nameSlice(), devices[0..count])) {
                             arrived = null;
                             arrived_missing = .{};
-                            if (pauseAll()) state.showToast("Audio output disconnected. Paused.");
+                            if (pauseAll()) state.showToast(i18n.t(.audio_disc_paused));
                         }
                     }
                 }
@@ -304,7 +305,7 @@ fn renderPrompt() void {
             });
             if (!std.mem.eql(u8, short_name, device_name)) components.tip(@src(), device_wd, device_name);
             var hint_buf: [96]u8 = undefined;
-            _ = dvui.label(@src(), "{s}", .{fitText(small, "Switch to listen here.", text_w, &hint_buf)}, .{
+            _ = dvui.label(@src(), "{s}", .{fitText(small, i18n.t(.audio_switch_hint), text_w, &hint_buf)}, .{
                 .font = small,
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
             });
@@ -335,12 +336,12 @@ fn renderPrompt() void {
     {
         var dismiss = dvui.box(@src(), .{}, .{ .margin = .{ .w = theme.spacing.sm } });
         defer dismiss.deinit();
-        if (components.actionButton(@src(), "Not now", .secondary, 1)) {
+        if (components.actionButton(@src(), i18n.t(.audio_not_now), .secondary, 1)) {
             pending = null;
             return;
         }
     }
-    if (components.actionButton(@src(), "Switch output", .primary, 0)) {
+    if (components.actionButton(@src(), i18n.t(.audio_switch_btn), .primary, 0)) {
         var name: [pure.name_cap + 1]u8 = @splat(0);
         @memcpy(name[0..device.name_len], device.nameSlice());
         var success = true;
@@ -353,8 +354,8 @@ fn renderPrompt() void {
             state.app.audio_device_len = device.name_len;
             state.markConfigDirty();
             pending = null;
-            state.showToast("Audio output switched. Press play to resume.");
-        } else state.showToast("Could not switch audio output. Check the device and retry.");
+            state.showToast(i18n.t(.audio_switched));
+        } else state.showToast(i18n.t(.audio_switch_err));
     }
 }
 

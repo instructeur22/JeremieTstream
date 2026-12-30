@@ -11,6 +11,7 @@ const theme = @import("theme.zig");
 const metadata_dialog = @import("metadata_dialog.zig");
 const components = @import("components.zig");
 const display_name_pure = @import("../core/display_name_pure.zig");
+const i18n = @import("../core/i18n.zig");
 
 /// Normalize a path / URL into a user-facing display name:
 ///   1. basename (after last `/` or `\\`)
@@ -162,7 +163,7 @@ pub fn renderChatMessages() void {
                     .min_size_content = theme.iconSize(.xs),
                 })) {
                     dvui.clipboardTextSet(msg_text);
-                    state.showToast("Copied");
+                    state.showToast(i18n.t(.common_copied));
                 }
                 components.tipId(@src(), copy_wd, "Copy", mi);
 
@@ -636,19 +637,19 @@ pub fn renderStreamLookup(armed: bool, season: i32, episode: i32) void {
         });
     }
     if (armed and !compact) {
-        _ = dvui.label(@src(), "Season {d}  ·  Episode {d}", .{ season, episode }, .{
+        _ = dvui.label(@src(), "{s}", .{blk: { var sb: [64]u8 = undefined; var s1: [16]u8 = undefined; var e1: [16]u8 = undefined; break :blk i18n.tf(&sb, .grid_season_ep_fmt, &.{ std.fmt.bufPrint(&s1, "{d}", .{season}) catch "?", std.fmt.bufPrint(&e1, "{d}", .{episode}) catch "?" }); }}, .{
             .gravity_x = 0.5,
             .font = dvui.themeGet().font_heading.withSize(theme.font_size.small),
             .color_text = wrap(theme.colors.accent),
         });
     }
-    _ = dvui.label(@src(), "Finding a stream", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_finding_stream)}, .{
         .gravity_x = 0.5,
         .font = dvui.themeGet().font_heading.withSize(if (compact) 18 else 24).withWeight(.bold),
         .color_text = wrap(theme.colors.text_primary),
     });
     if (viewport.data().rect.h >= 200) {
-        _ = dvui.label(@src(), "Playback will start automatically.", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_auto_start)}, .{
             .gravity_x = 0.5,
             .font = dvui.themeGet().font_body.withSize(if (compact) theme.font_size.small else theme.font_size.body),
             .color_text = wrap(theme.colors.text_secondary),
@@ -789,24 +790,24 @@ pub fn renderGrid() !void {
                     if (p.hasAlternateSource()) {
                         if (components.actionButton(@src(), p.alternateLabel(), .primary, i + 5607)) _ = p.tryAlternateSource();
                     }
-                    if (podcast and components.actionButton(@src(), "Back to episodes", if (p.missingEpisode() and !p.hasAlternateSource()) .primary else .secondary, i + 5608)) {
+                    if (podcast and components.actionButton(@src(), i18n.t(.grid_back_episodes), if (p.missingEpisode() and !p.hasAlternateSource()) .primary else .secondary, i + 5608)) {
                         state.app.fullscreen_player_idx = null;
                         state.navigateToTab(.Podcasts);
                     }
-                    if (!p.missingEpisode() and components.actionButton(@src(), "Try again", .primary, i + 5604)) {
+                    if (!p.missingEpisode() and components.actionButton(@src(), i18n.t(.common_retry), .primary, i + 5604)) {
                         _ = p.retryCurrentLoad();
                     }
                     const yt_id = @import("../services/youtube_player_pure.zig").videoId(p.current_url[0..p.current_url_len]);
                     if (yt_id) |id| {
-                        if (components.actionButton(@src(), "Open on YouTube", .secondary, i + 5606)) {
+                        if (components.actionButton(@src(), i18n.t(.grid_open_youtube), .secondary, i + 5606)) {
                             var watch_buf: [64]u8 = undefined;
                             const watch = std.fmt.bufPrint(&watch_buf, "https://www.youtube.com/watch?v={s}", .{id}) catch unreachable;
                             @import("settings.zig").openExternal(watch);
                         }
-                    } else if (p.source_search_query_len > 0 and components.actionButton(@src(), "Choose another source", .secondary, i + 5606)) {
+                    } else if (p.source_search_query_len > 0 and components.actionButton(@src(), i18n.t(.grid_choose_source), .secondary, i + 5606)) {
                         _ = @import("../services/resolver.zig").chooseAnotherSource(p);
                     }
-                    if (components.actionButton(@src(), "Close", .secondary, i + 5605)) {
+                    if (components.actionButton(@src(), i18n.t(.common_close), .secondary, i + 5605)) {
                         state.app.pending_remove_player_idx = @as(i32, @intCast(i));
                     }
                 } else if (p.np_title_len > 0 and p.texture == null and !p.is_loading and p.cached_vid_no) {
@@ -880,9 +881,9 @@ pub fn renderGrid() !void {
 
                         if (is_dead) {
                             // Transient failure — danger as text only, no resting fill.
-                            _ = dvui.label(@src(), "Dead torrent", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.danger), .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
-                            _ = dvui.label(@src(), "No peers found after 15 seconds.", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
-                            if (dvui.button(@src(), "Close Stream", .{}, .{
+                            _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_dead_torrent)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.danger), .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
+                            _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_no_peers)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
+                            if (dvui.button(@src(), i18n.t(.grid_close_stream), .{}, .{
                                 .tag = if (@import("builtin").is_test and i == 0) "dead-torrent-close" else null,
                                 .color_fill = @import("color_compat.zig").wrap(theme.transparent),
                                 .color_fill_hover = @import("color_compat.zig").wrap(theme.colors.bg_hover),
@@ -931,7 +932,7 @@ pub fn renderGrid() !void {
                         loading_box.deinit();
                     } else if (p.is_buffering_paused) {
                         var loading_box = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = i, .gravity_y = 0.5, .gravity_x = 0.5, .background = true, .color_fill = @import("color_compat.zig").wrap(theme.colors.bg_elevated), .padding = theme.dims.pad_md, .corners = theme.dims.rad_md });
-                        _ = dvui.label(@src(), "Initializing network…", .{}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary) });
+                        _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_init_network)}, .{ .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary) });
                         loading_box.deinit();
                     }
 
@@ -1171,7 +1172,7 @@ pub fn renderGrid() !void {
                                 state.app.pending_remove_player_idx = @as(i32, @intCast(i))
                             else
                                 p.cancelCurrentLoad();
-                            state.showToast("Playback cancelled");
+                            state.showToast(i18n.t(.grid_playback_cancelled));
                         }
 
                         // What fits in THIS cell. The screen lives in a grid cell,
@@ -1713,16 +1714,16 @@ fn renderEmptyPlayer(i: usize) void {
         .max_size_content = .{ .w = 760, .h = std.math.floatMax(f32) },
     });
 
-    _ = dvui.label(@src(), "Drop a file here to play", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.grid_drop_file)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
         .gravity_x = 0.5,
         .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.sm },
     });
     var actions = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_x = 0.5 });
-    if (components.actionButton(@src(), "Open file", .primary, i + 5512)) {
+    if (components.actionButton(@src(), i18n.t(.grid_open_file), .primary, i + 5512)) {
         @import("ui.zig").triggerFileOpen();
     }
-    if (components.actionButton(@src(), "Browse search", .secondary, i + 5513)) {
+    if (components.actionButton(@src(), i18n.t(.grid_browse_search), .secondary, i + 5513)) {
         state.app.router.navigate(.search);
     }
     actions.deinit();
@@ -1769,14 +1770,14 @@ fn renderContinueWatching() void {
         {
             var header_col = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal });
             defer header_col.deinit();
-            components.sectionHeader("Continue Watching");
+            components.sectionHeader(i18n.t(.grid_continue_watching));
         }
 
         // Two-step confirm — this was a bare one-click DELETE of the entire
         // watch history, sitting right next to the resume cards.
         if (components.confirmDangerButton(@src(), "Clear", 43900)) {
             if (watch_history.clearAll()) {
-                state.showToast("Watch history cleared");
+                state.showToast(i18n.t(.grid_history_cleared));
             } else |err| {
                 state.showToastTyped(if (err == error.NoHistory) "No history to clear" else "Could not clear watch history", .err);
             }
@@ -1853,7 +1854,7 @@ fn renderContinueWatching() void {
 
             // Resume — ghost/text button. The play glyph + progress fill already
             // signal resumability; the action stays neutral.
-            const resume_clicked = dvui.button(@src(), "Resume", .{}, .{
+            const resume_clicked = dvui.button(@src(), i18n.t(.footer_resume_btn), .{}, .{
                 .id_extra = si + 43400,
                 .color_fill = @import("color_compat.zig").wrap(theme.transparent),
                 .color_fill_hover = @import("color_compat.zig").wrap(theme.colors.bg_hover),
@@ -1878,9 +1879,9 @@ fn renderContinueWatching() void {
                 // this was fixed) means there's nothing safe to resume into.
                 if (e.link_len > 0) {
                     browser.resumePlayback(e.link[0..e.link_len]);
-                    state.showToast("Resuming…");
+                    state.showToast(i18n.t(.grid_resuming));
                 } else {
-                    state.showToast("Can't resume — no saved link for this item");
+                    state.showToast(i18n.t(.grid_cant_resume));
                 }
             }
         }

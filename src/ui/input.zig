@@ -7,6 +7,7 @@ const c = @import("../core/c.zig");
 const search = @import("../services/search.zig");
 const transfers = @import("../services/transfers.zig");
 const input_pure = @import("input_pure.zig");
+const i18n = @import("../core/i18n.zig");
 
 fn requestAppClose() void {
     // Let App run the normal teardown path. Saving config or terminating the
@@ -27,7 +28,7 @@ fn closePlayerOrApp() void {
             }
             p.saveCurrentPositionFinal();
             state.app.pending_remove_player_idx = @intCast(idx);
-            state.showToast("Player closed (Ctrl+Shift+T to restore)");
+            state.showToast(i18n.t(.inp_player_closed));
         }
     } else {
         requestAppClose();
@@ -238,9 +239,9 @@ pub fn processGlobalInputs() void {
                     // acquires) the player. Doing that here used to block this
                     // keyboard-input frame when libmpv prewarm was unfinished.
                     @import("../services/browser.zig").loadContent(url);
-                    state.showToast("Restored closed player");
+                    state.showToast(i18n.t(.inp_player_restored));
                 } else {
-                    state.showToast("No closed players to restore");
+                    state.showToast(i18n.t(.inp_no_closed_player));
                 }
                 dvui.refresh(null, @src(), null);
                 continue;
@@ -249,7 +250,7 @@ pub fn processGlobalInputs() void {
             // Ctrl+T = New player tab — retired. The app plays one media at a
             // time now; opening media replaces the current stream.
             if (key == .t and ctrl_or_cmd and !mod.shift()) {
-                state.showToast("Single-player mode — open media to replace the current one");
+                state.showToast(i18n.t(.inp_single_player));
                 dvui.refresh(null, @src(), null);
                 continue;
             }
@@ -321,7 +322,7 @@ pub fn processGlobalInputs() void {
                     },
                     .y => {
                         state.app.seek_sync = !state.app.seek_sync;
-                        state.showToast(if (state.app.seek_sync) "Seek sync ON" else "Seek sync OFF");
+                        state.showToast(if (state.app.seek_sync) i18n.t(.inp_seek_sync_on) else i18n.t(.inp_seek_sync_off));
                         dvui.refresh(null, @src(), null);
                         continue;
                     },
@@ -329,9 +330,9 @@ pub fn processGlobalInputs() void {
                     .i => {
                         state.app.incognito_mode = !state.app.incognito_mode;
                         if (state.app.incognito_mode) {
-                            state.showToast("Incognito ON — no history saved");
+                            state.showToast(i18n.t(.inp_incognito_on));
                         } else {
-                            state.showToast("Incognito OFF — history recording resumed");
+                            state.showToast(i18n.t(.inp_incognito_off));
                         }
                         dvui.refresh(null, @src(), null);
                         continue;
@@ -391,7 +392,7 @@ pub fn processGlobalInputs() void {
                             state.app.subtitles_enabled = shown;
                             state.markConfigDirty();
                             _ = c.mpv.mpv_command_string(ap.mpv_ctx, "show-text \"Subtitles: ${sub-visibility}\" 1500");
-                            state.showToast(if (shown) "Subtitles on" else "Subtitles off");
+                            state.showToast(if (shown) i18n.t(.inp_subs_on) else i18n.t(.inp_subs_off));
                         }
                         continue;
                     },
@@ -401,7 +402,7 @@ pub fn processGlobalInputs() void {
                             const ap = state.app.players.items[state.app.active_player_idx];
                             _ = c.mpv.mpv_command_string(ap.mpv_ctx, "cycle audio");
                             _ = c.mpv.mpv_command_string(ap.mpv_ctx, "show-text \"${audio}\" 2000");
-                            state.showToast("Cycling audio track");
+                            state.showToast(i18n.t(.inp_cycle_audio));
                         }
                         continue;
                     },
@@ -411,7 +412,7 @@ pub fn processGlobalInputs() void {
                             const ap = state.app.players.items[state.app.active_player_idx];
                             _ = c.mpv.mpv_command_string(ap.mpv_ctx, "cycle sub");
                             _ = c.mpv.mpv_command_string(ap.mpv_ctx, "show-text \"${sub}\" 2000");
-                            state.showToast("Cycling subtitle track");
+                            state.showToast(i18n.t(.inp_cycle_subs));
                         }
                         continue;
                     },
@@ -527,17 +528,17 @@ pub fn processGlobalInputs() void {
                             _ = c.mpv.mpv_command_string(p.mpv_ctx, "cycle mute");
                             var muted: c_int = 0;
                             _ = c.mpv.mpv_get_property(p.mpv_ctx, "mute", c.mpv.MPV_FORMAT_FLAG, &muted);
-                            state.showToast(if (muted != 0) "Muted" else "Unmuted");
+                            state.showToast(if (muted != 0) i18n.t(.inp_muted) else i18n.t(.inp_unmuted));
                         },
                         .j => {
                             if (mod.shift()) {
                                 // Shift+J = Search subtitles online
                                 const subs = @import("../services/subtitles.zig");
                                 subs.autoSearchFromPlayer(false);
-                                state.showToast("Searching subtitles…");
+                                state.showToast(i18n.t(.inp_searching_subs));
                             } else {
                                 _ = c.mpv.mpv_command_string(p.mpv_ctx, "cycle sub");
-                                state.showToast("Subtitle track cycled");
+                                state.showToast(i18n.t(.inp_subs_cycled));
                             }
                         },
                         .left_bracket => {
@@ -566,7 +567,7 @@ pub fn processGlobalInputs() void {
                         },
                         .backspace => {
                             _ = c.mpv.mpv_command_string(p.mpv_ctx, "set speed 1.0");
-                            state.showToast("Speed: 1.00x");
+                            state.showToast(i18n.t(.inp_speed_reset));
                         },
                         .comma => {
                             _ = c.mpv.mpv_command_string(p.mpv_ctx, "frame-back-step");
@@ -594,7 +595,7 @@ pub fn processGlobalInputs() void {
                         .p => {
                             if (mod.shift()) {
                                 _ = c.mpv.mpv_command_string(p.mpv_ctx, "screenshot");
-                                state.showToast("Screenshot saved");
+                                state.showToast(i18n.t(.inp_screenshot_saved));
                             }
                         },
                         // Shift+S = Stats for Nerds overlay (unmodified S
@@ -612,10 +613,10 @@ pub fn processGlobalInputs() void {
                         .k => {
                             if (mod.shift()) {
                                 _ = c.mpv.mpv_command_string(p.mpv_ctx, "add sub-delay -0.1");
-                                state.showToast("Sub delay -100ms");
+                                state.showToast(i18n.t(.inp_sub_delay_minus));
                             } else {
                                 _ = c.mpv.mpv_command_string(p.mpv_ctx, "add sub-delay 0.1");
-                                state.showToast("Sub delay +100ms");
+                                state.showToast(i18n.t(.inp_sub_delay_plus));
                             }
                         },
                         // Zoom
@@ -643,11 +644,11 @@ pub fn processGlobalInputs() void {
                         // Chapter navigation
                         .page_up => {
                             _ = c.mpv.mpv_command_string(p.mpv_ctx, "add chapter -1");
-                            state.showToast("Previous chapter");
+                            state.showToast(i18n.t(.inp_prev_chapter));
                         },
                         .page_down => {
                             _ = c.mpv.mpv_command_string(p.mpv_ctx, "add chapter 1");
-                            state.showToast("Next chapter");
+                            state.showToast(i18n.t(.inp_next_chapter));
                         },
                         else => {},
                     }

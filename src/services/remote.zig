@@ -464,11 +464,7 @@ pub fn start() void {
     last_bind_failed.store(false, .release);
     running.store(true, .release);
     server_thread = @import("../core/workers.zig").spawnLegacy(serverLoop, .{}) catch |err| {
-        running.store(false, .release);
-        last_bind_failed.store(true, .release);
-        var ebuf: [160]u8 = undefined;
-        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Web UI thread failed to start ({s})", .{@errorName(err)}) catch "Web UI thread failed to start", true);
-        return;
+        return failStart("Web UI thread failed to start", "", 0, err);
     };
 }
 
@@ -522,11 +518,7 @@ fn localLoop() void {
     const addr = std.Io.net.IpAddress.parseIp4("127.0.0.1", local_port) catch return;
     // Zig's reuse_address also enables SO_REUSEPORT. Sharing this port lets
     // another instance consume our stopLocal wakeup and strands this accept.
-    var server = addr.listen(io_g.io(), .{}) catch |err| {
-        var ebuf: [160]u8 = undefined;
-        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Local loopback listener failed to bind 127.0.0.1:{d} ({s})", .{ local_port, @errorName(err) }) catch "Local loopback listener failed to bind", true);
-        return;
-    };
+    var server = addr.listen(io_g.io(), .{}) catch |err| return logBindErr("Local loopback listener failed to bind", "127.0.0.1", local_port, err);
     defer server.deinit(io_g.io());
 
     var failures: u32 = 0;
@@ -667,8 +659,15 @@ pub fn isListening() bool {
     return listening.load(.acquire);
 }
 
-pub fn bindFailed() bool {
-    return last_bind_failed.load(.acquire);
+pub fn bindFailed() bool { return last_bind_failed.load(.acquire); }
+fn logBindErr(msg: []const u8, ip: []const u8, p: u16, err: anyerror) void {
+    var ebuf: [192]u8 = undefined;
+    logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "{s} ({s}:{d}, {s})", .{ msg, ip, p, @errorName(err) }) catch msg, true);
+}
+fn failStart(msg: []const u8, ip: []const u8, p: u16, err: anyerror) void {
+    logBindErr(msg, ip, p, err);
+    last_bind_failed.store(true, .release);
+    running.store(false, .release);
 }
 
 /// Which interfaces serverLoop binds. Persisted as `web_bind` (see config.zig);
@@ -737,13 +736,7 @@ fn serverLoop() void {
         running.store(false, .release);
         return;
     }
-    var server = addr.listen(io_g.io(), .{ .reuse_address = true }) catch |err| {
-        var ebuf: [192]u8 = undefined;
-        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Web UI failed to bind {s}:{d} ({s}) — choose another port in Settings > Web UI", .{ ip, port, @errorName(err) }) catch "Web UI failed to bind port", true);
-        last_bind_failed.store(true, .release);
-        running.store(false, .release);
-        return;
-    };
+    var server = addr.listen(io_g.io(), .{ .reuse_address = true }) catch |err| return failStart("Web UI failed to bind — pick another port in Settings > Web UI", ip, port, err);
     defer server.deinit(io_g.io());
     // Account tables initialize on the background startup worker. Do not
     // misread "database not ready" as "zero users" and mint a setup capability

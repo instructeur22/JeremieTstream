@@ -18,6 +18,7 @@ const epg_pure = @import("../services/epg_pure.zig");
 const pure = @import("../services/iptv_pure.zig");
 const iptv_store = @import("../services/iptv_store.zig");
 const catalog = @import("../services/iptv_catalog.zig");
+const i18n = @import("../core/i18n.zig");
 
 var source_buf: [1024]u8 = std.mem.zeroes([1024]u8);
 var source_loaded = false;
@@ -122,14 +123,14 @@ pub fn render() void {
 }
 
 fn renderSource() void {
-    components.sectionHeader("Programme guide");
+    components.sectionHeader(i18n.t(.epg_title));
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
         defer row.deinit();
         const entered = components.toolbarSearch(@src(), source_buf[0 .. source_buf.len - 1], "XMLTV guide URL or file path", 420);
         const st = epg.status();
         const busy = st.importing;
-        if ((components.actionButton(@src(), if (st.enabled) "Replace" else "Import", .primary, 91001) or entered) and !busy) {
+        if ((components.actionButton(@src(), if (st.enabled) i18n.t(.epg_replace) else i18n.t(.epg_import), .primary, 91001) or entered) and !busy) {
             const text = std.mem.sliceTo(&source_buf, 0);
             if (epg.importSource(text)) |_| {
                 setNotice("Importing guide");
@@ -177,7 +178,7 @@ fn playChannel(ch: *const pure.IptvChannel) void {
 }
 
 fn renderNowNext() void {
-    components.sectionHeader("On now");
+    components.sectionHeader(i18n.t(.epg_on_now));
     if (card_count == 0) {
         label("Star channels in the All view to see what is on them here.", 91020, theme.colors.text_secondary);
         return;
@@ -216,7 +217,7 @@ fn renderNowNext() void {
             const url = ch.url[0..@min(ch.url_len, ch.url.len)];
             if (@import("../services/iptv.zig").channelHealth(url) == .dead) components.statusPill("Offline", .err);
             _ = dvui.spacer(@src(), .{ .expand = .horizontal });
-            if (components.iconButton(@src(), icons.tvg.lucide.play, "Watch", false)) playChannel(ch);
+            if (components.iconButton(@src(), icons.tvg.lucide.play, i18n.t(.epg_watch), false)) playChannel(ch);
         }
         const info = epg.nowNextFor(ch, now);
         if (info == null or (info.?.now == null and info.?.next == null)) {
@@ -267,7 +268,7 @@ fn slimProgress(fraction: f32, id: usize) void {
 }
 
 fn renderSearch() void {
-    components.sectionHeader("Find a programme");
+    components.sectionHeader(i18n.t(.epg_find_prog));
     _ = components.toolbarSearch(@src(), query_buf[0 .. query_buf.len - 1], "Search titles and descriptions", 360);
     const q = std.mem.sliceTo(&query_buf, 0);
     const gen = epg.currentGeneration();
@@ -307,18 +308,18 @@ fn playGuideChannel(guide_id: []const u8, guide_name: []const u8) void {
     const n = @min(guide_name.len, lc.len);
     for (guide_name[0..n], 0..) |c, k| lc[k] = std.ascii.toLower(c);
     if (catalog.findByNameLc(lc[0..n], nsfw_allowed)) |ch| return @import("../services/iptv.zig").playRecord(ch);
-    state.showToast("No playlist channel carries this programme. Map one below.");
+    state.showToast(i18n.t(.epg_no_channel));
 }
 
 fn renderMapping() void {
-    components.sectionHeader("Channel mapping");
+    components.sectionHeader(i18n.t(.epg_mapping));
     label("Most channels match the guide by tvg-id or name. Fix the rest here: type the channel as it appears in your playlist and pick its guide channel.", 91040, theme.colors.text_secondary);
     {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
         defer row.deinit();
         _ = components.toolbarSearch(@src(), map_channel_buf[0 .. map_channel_buf.len - 1], "Playlist channel name", 220);
         _ = components.toolbarSearch(@src(), map_guide_buf[0 .. map_guide_buf.len - 1], "Guide channel id", 200);
-        if (components.actionButton(@src(), "Save mapping", .primary, 91041)) {
+        if (components.actionButton(@src(), i18n.t(.epg_save_mapping), .primary, 91041)) {
             const ch = std.mem.trim(u8, std.mem.sliceTo(&map_channel_buf, 0), " ");
             const gid = std.mem.trim(u8, std.mem.sliceTo(&map_guide_buf, 0), " ");
             if (ch.len == 0 or gid.len == 0) {
@@ -359,7 +360,7 @@ fn renderMapping() void {
         const t = std.fmt.bufPrint(&b, "{s}  ·  {s}", .{ if (m.label_len > 0) m.labelSlice() else m.keySlice(), m.guideSlice() }) catch m.keySlice();
         label(t, 7000 + i, theme.colors.text_primary);
         _ = dvui.spacer(@src(), .{ .expand = .horizontal });
-        if (components.iconButton(@src(), icons.tvg.lucide.x, "Remove mapping", false)) {
+        if (components.iconButton(@src(), icons.tvg.lucide.x, i18n.t(.epg_remove_mapping), false)) {
             _ = epg.removeMappingKey(m.keySlice());
             break;
         }

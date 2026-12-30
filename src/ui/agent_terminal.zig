@@ -23,6 +23,8 @@ const tasks_ui = @import("agent_tasks_ui.zig");
 const operator_ui = @import("operator_ui.zig");
 const operator_view = @import("../services/operator_view_pure.zig");
 const overview = @import("agents_overview.zig");
+const i18n = @import("../core/i18n.zig");
+const brand = @import("../core/brand.zig");
 
 const tabs = @import("../terminal/tabs_pure.zig");
 
@@ -311,7 +313,7 @@ fn pollTabs() void {
         const changed = h != t.title_hash or (exited and !t.exit_seen);
         t.title_hash = h;
         t.exit_seen = exited;
-        if (i == cur and bell) state.showToast("Terminal bell");
+        if (i == cur and bell) state.showToast(i18n.t(.term_bell));
         t.marker = tabs.markerAfter(t.marker, i == cur, bell, changed);
     }
 }
@@ -457,17 +459,19 @@ fn renderEmpty() void {
         .padding = .{ .x = 24, .y = 40, .w = 24, .h = 24 },
     });
     defer col.deinit();
-    _ = dvui.label(@src(), "Run a coding agent right here", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.term_empty_title)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
         .font = dvui.Font.theme(.title),
         .gravity_x = 0.5,
         .margin = .{ .x = 0, .y = 0, .w = 0, .h = 6 },
     });
-    _ = dvui.label(@src(), "Opens in Opal's workspace with the opal tools already connected.", .{}, .{
+    var t_ws: [160]u8 = undefined;
+    _ = dvui.label(@src(), "{s}", .{i18n.tf(&t_ws, .term_empty_ws_fmt, &.{brand.name})}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .gravity_x = 0.5,
     });
-    _ = dvui.label(@src(), "While a terminal has focus it gets every key. Press Ctrl+Shift+Esc to give the keyboard back to Opal.", .{}, .{
+    var t_kb: [192]u8 = undefined;
+    _ = dvui.label(@src(), "{s}", .{i18n.tf(&t_kb, .term_empty_kbd_fmt, &.{brand.name})}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         .gravity_x = 0.5,
         .margin = .{ .x = 0, .y = 6, .w = 0, .h = 16 },
@@ -479,13 +483,13 @@ fn renderEmpty() void {
             if (components.actionButton(@src(), tabs.kindTitle(kind), if (kind == .claude) .primary else .secondary, 9500 + i)) start(kind);
         }
     }
-    _ = dvui.label(@src(), "Open up to six at once and switch between them with the tabs.", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.term_empty_tabs)}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
         .gravity_x = 0.5,
         .margin = .{ .x = 0, .y = 10, .w = 0, .h = 0 },
     });
     if (!session_mod.supported) {
-        _ = dvui.label(@src(), "The embedded terminal is not available on this platform yet. Use Settings > Agent Access to open an agent in your own terminal.", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.term_unavailable)}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
             .gravity_x = 0.5,
             .margin = .{ .x = 0, .y = 12, .w = 0, .h = 0 },
@@ -918,8 +922,8 @@ fn handleEvents(s: *Session, wd: *dvui.WidgetData, content: dvui.Rect.Physical, 
                     .paste => {
                         e.handle(@src(), wd);
                         switch (s.paste(dvui.clipboardText())) {
-                            .too_large => state.showToast("Paste is too large for the terminal (limit 512 KB)"),
-                            .failed => state.showToast("The terminal did not accept the whole paste"),
+                            .too_large => state.showToast(i18n.t(.term_paste_large)),
+                            .failed => state.showToast(i18n.t(.term_paste_failed)),
                             else => {},
                         }
                         s.scrollToBottom();

@@ -7,7 +7,7 @@ function showInlinePlayer(){
   overlay.classList.add('on');
   document.body.classList.add('inline-player-open');
   if ($('player-speed')) video.playbackRate = Number($('player-speed').value) || 1;
-  $('player-status') && ($('player-status').textContent = 'Loading…');
+  $('player-status') && ($('player-status').textContent = (typeof tr === 'function' ? tr('web_common_loading', 'Loading…') : 'Loading…'));
   overlay.focus({preventScroll:true});
 }
 
@@ -35,7 +35,7 @@ function openPlayer(rel){
   [...v.querySelectorAll('track')].forEach(tr => tr.remove());
   const base = rel.replace(/\.[^.]+$/, '');
   const tr = document.createElement('track');
-  tr.kind = 'subtitles'; tr.label = 'Subtitles'; tr.default = true;
+  tr.kind = 'subtitles'; tr.label = (typeof tr === 'function' ? tr('web_pb_subtitles', 'Subtitles') : 'Subtitles'); tr.default = true;
   tr.src = `${BASE}/vtt?file=${encodeURIComponent(base + '.srt')}`;
   v.appendChild(tr);
   showInlinePlayer();
@@ -112,8 +112,8 @@ async function loadSetup(){
     $('setup-install').disabled = !!d.has_sources;
     $('setup-install').textContent = d.has_sources ? 'Starter sources installed' : 'Install starter sources';
     $('setup-tmdb').textContent = d.has_tmdb ? 'TMDB key set ✓' : 'Optional. Only adds richer metadata; everything works without it.';
-    if (d.has_tvdb) $('setup-tvdb').textContent = 'TheTVDB key set. Used when TMDB has no match or is missing episodes.';
-    if (d.has_comicvine) $('setup-comicvine').textContent = 'ComicVine key set. About this series uses it for western comics.';
+    if (d.has_tvdb) $('setup-tvdb').textContent = (typeof tr === 'function' ? tr('web_pb_tvdb_set', 'TheTVDB key set. Used when TMDB has no match or is missing episodes.') : 'TheTVDB key set. Used when TMDB has no match or is missing episodes.');
+    if (d.has_comicvine) $('setup-comicvine').textContent = (typeof tr === 'function' ? tr('web_pb_comicvine_set', 'ComicVine key set. About this series uses it for western comics.') : 'ComicVine key set. About this series uses it for western comics.');
   } catch {}
   loadSources();
   loadSettings();
@@ -167,7 +167,7 @@ function playabilityReason(p){
   if (p === 'hls') return "Live streams play in Safari; other browsers need the desktop app.";
   if (p === 'transcode') return TRANSCODE_OK
     ? "Only files in your library can be transcoded — open this one on the desktop."
-    : "This format needs transcoding — install ffmpeg on the Opal machine, or open it on the desktop.";
+    : (typeof tr === 'function' ? tr('web_pb_need_ffmpeg', 'This format needs transcoding — install ffmpeg on the JeremieTstream machine, or open it on the desktop.') : 'This format needs transcoding — install ffmpeg on the JeremieTstream machine, or open it on the desktop.');
   return "This format can't play in a browser — open it on the desktop.";
 }
 // Safari (and iOS) play HLS natively; nothing else does without an MSE shim,
@@ -316,7 +316,7 @@ function setPlayHere(on){
 }
 
 function destinationActionLabel(verb){
-  return `${verb || 'Play'} ${(HOSTED || PLAY_HERE) ? 'here' : 'on Opal'}`;
+  return `${verb || (typeof tr === 'function' ? tr('web_common_play', 'Play') : 'Play')} ${(HOSTED || PLAY_HERE) ? (typeof tr === 'function' ? tr('web_pb_here', 'here') : 'here') : (typeof tr === 'function' ? tr('web_pb_on_app', 'on JeremieTstream') : 'on JeremieTstream')}`;
 }
 
 function refreshDestinationLabels(root){
@@ -366,9 +366,9 @@ async function loadRecommendations(refresh){
     if (d.loading) recWatch = setTimeout(() => loadRecommendations(false), 900);
   } catch {
     $('home-recs-refresh').disabled = false;
-    $('home-recs-refresh').textContent = 'Retry';
+    $('home-recs-refresh').textContent = (typeof tr === 'function' ? tr('web_common_retry', 'Retry') : 'Retry');
     $('home-recs').setAttribute('aria-busy', 'false');
-    $('home-recs-status').textContent = 'Recommendations are unavailable.';
+    $('home-recs-status').textContent = (typeof tr === 'function' ? tr('web_pb_recs_unavail', 'Recommendations are unavailable.') : 'Recommendations are unavailable.');
     $('home-recs').innerHTML = '<div class="empty">Recommendations are unavailable.</div>';
   }
 }

@@ -78,7 +78,7 @@ async function runComics(force = false){
   if (!q && source === 'all' && force !== true) return;
   const generation = ++comicSearchGeneration;
   clearInterval(cxWatch);
-  $('cx-hint').textContent = 'Searching…';
+  $('cx-hint').textContent = (typeof tr === 'function' ? tr('web_common_searching', 'Searching…') : 'Searching…');
   renderComics([], true);
   try {
     await api('/comics/search?q=' + encodeURIComponent(q) + '&source=' + encodeURIComponent(source));
@@ -96,7 +96,7 @@ function pollComics(generation){
         clearInterval(cxWatch);
         if (d.loading) failBrowse('cx-results', 'cx-hint', 'Still loading. Search again to retry.');
       }
-    } catch { if (generation === comicSearchGeneration) { clearInterval(cxWatch); $('cx-hint').textContent = 'Could not load comics. Try again.'; } }
+    } catch { if (generation === comicSearchGeneration) { clearInterval(cxWatch); $('cx-hint').textContent = (typeof tr === 'function' ? tr('web_cx_load_err', 'Could not load comics. Try again.') : 'Could not load comics. Try again.'); } }
   }, BROWSE_POLL_MS, true);
 }
 function renderComics(rows, loading = false){
@@ -105,7 +105,7 @@ function renderComics(rows, loading = false){
     <div class="card ${r.cover ? '' : 'poster-missing'}">
       ${r.cover ? `<img src="${esc(r.cover)}" alt="" loading="lazy" decoding="async">` : ''}
       <div class="jf-card-actions">
-        <button class="comic-details" data-details="${i}" aria-label="Details">${mediaIcon('info')}</button>
+        <button class="comic-details" data-details="${i}" aria-label="${typeof tr === 'function' ? tr('web_common_details', 'Details') : 'Details'}">${mediaIcon('info')}</button>
         <button class="play" data-cx="${encodeURIComponent(r.url)}" data-row="${i}" aria-label="Read ${esc(r.title)}">Read</button>
       </div>
       <div class="cap" title="${esc(r.title)}">${esc(r.title)}</div>
@@ -166,7 +166,7 @@ async function toggleComicAbout(button){
   panel.hidden = false;
   button.setAttribute('aria-expanded', 'true');
   const generation = comicGeneration;
-  panel.textContent = 'Looking up this series…';
+  panel.textContent = (typeof tr === 'function' ? tr('web_cx_lookup', 'Looking up this series…') : 'Looking up this series…');
   for (let tries = 0; tries < 20; tries++) {
     let d;
     try { d = await api('/comics/info'); } catch { break; }
@@ -175,10 +175,10 @@ async function toggleComicAbout(button){
     renderComicAbout(panel, d);
     return;
   }
-  panel.textContent = 'Could not look up this series. Try again later.';
+  panel.textContent = (typeof tr === 'function' ? tr('web_cx_lookup_err', 'Could not look up this series. Try again later.') : 'Could not look up this series. Try again later.');
 }
 function renderComicAbout(panel, d){
-  if (d.status !== 'found') { panel.textContent = 'No series by this name was found.'; return; }
+  if (d.status !== 'found') { panel.textContent = (typeof tr === 'function' ? tr('web_cx_lookup_none', 'No series by this name was found.') : 'No series by this name was found.'); return; }
   const meta = [d.series_status, d.year, d.chapters ? `${d.chapters} ${d.unit || 'chapters'}` : '', d.publisher, d.score ? `${d.score}% on ${d.provider || 'AniList'}` : ''].filter(Boolean).join(' · ');
   const row = (heading, rows, kind) => rows && rows.length ? `<h4>${esc(heading)}</h4><div class="cx-about-row">${rows.map((r, i) =>
     `<button class="more" data-about-${kind}="${i}">${esc(`${kind === 'related' ? `${r.relation}${r.anime ? ' (anime)' : ''}: ` : ''}${r.title}${kind !== 'related' && r.anime ? ' (anime)' : ''}`)}</button>`).join('')}</div>` : '';
@@ -242,7 +242,7 @@ function renderComicEnd(d){
 async function findComicElsewhere(chapter){
   let d;
   try { d = await api('/comics/find' + (chapter ? '?chapter=' + encodeURIComponent(chapter) : '')); }
-  catch { $('cx-progress').textContent = 'Could not search other sources. Try again.'; return; }
+  catch { $('cx-progress').textContent = (typeof tr === 'function' ? tr('web_cx_other_err', 'Could not search other sources. Try again.') : 'Could not search other sources. Try again.'); return; }
   ++comicGeneration;
   clearInterval(cxPages);
   $('cx-pages').innerHTML = '';
@@ -267,7 +267,7 @@ async function openComic(url, resume = false, title = '', cover = ''){
   comicView.synced = false;
   if ($('cx-chapter-controls')) { $('cx-chapter-controls').innerHTML = ''; delete $('cx-chapter-controls').dataset.signature; }
   try { await api('/comics/load?url=' + encodeURIComponent(url) + (resume ? '&continue=1' : '') + (title ? '&title=' + encodeURIComponent(title) : '') + (title && cover ? '&cover=' + encodeURIComponent(cover) : '')); }
-  catch { if (generation === comicGeneration) $('cx-progress').textContent = 'Could not open comic. Try again.'; return; }
+  catch { if (generation === comicGeneration) $('cx-progress').textContent = (typeof tr === 'function' ? tr('web_cx_open_err', 'Could not open comic. Try again.') : 'Could not open comic. Try again.'); return; }
   if (generation !== comicGeneration) return;
   $('cx-results').style.display = 'none';
   if ($('cx-shelf')) $('cx-shelf').style.display = 'none';

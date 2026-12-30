@@ -24,7 +24,7 @@ function askAi(){
       renderAi(d);
       if ((!d.generating && ticks > 2) || ticks > 150) {
         clearInterval(aiWatch);
-        $('ai-hint').textContent = 'Ask for something to watch — answered by the local model.';
+        $('ai-hint').textContent = (typeof tr === 'function' ? tr('web_disc_ai_hint', 'Ask for something to watch — answered by the local model.') : 'Ask for something to watch — answered by the local model.');
       } else if (d.phase) {
         $('ai-hint').innerHTML = '<span class="spin"></span> ' + esc(d.phase);
       }
@@ -100,7 +100,7 @@ async function loadTvRecordings(){
   box.querySelectorAll('[data-tv-rec-act]').forEach(button => {
     button.onclick = async () => {
       try { await apiFormMutation('/livetv/recordings/' + button.dataset.tvRecAct, {id:button.dataset.id}); }
-      catch (e) { toast(e?.status === 403 ? 'Only the Opal host admin can change recordings' : 'Could not update the recording'); }
+      catch (e) { toast(e?.status === 403 ? (typeof tr === 'function' ? tr('web_disc_rec_admin', 'Only the JeremieTstream host admin can change recordings') : 'Only the JeremieTstream host admin can change recordings') : (typeof tr === 'function' ? tr('web_disc_rec_update_err', 'Could not update the recording') : 'Could not update the recording')); }
       loadTvRecordings();
     };
   });
@@ -134,7 +134,7 @@ function openTvRecordForm(row, channel){
         duration:String(o.duration || Number(length.value)), repeat:repeat.value});
       form.remove(); toast('Recording scheduled'); loadTvRecordings();
     } catch (e) {
-      toast(e?.status === 403 ? 'Only the Opal host admin can schedule recordings' : (e?.message || 'Could not schedule the recording'));
+      toast(e?.status === 403 ? (typeof tr === 'function' ? tr('web_disc_rec_sched_admin', 'Only the JeremieTstream host admin can schedule recordings') : 'Only the JeremieTstream host admin can schedule recordings') : (e?.message || (typeof tr === 'function' ? tr('web_disc_rec_sched_err', 'Could not schedule the recording') : 'Could not schedule the recording')));
     }
   };
   row.appendChild(form);
@@ -193,7 +193,7 @@ async function runTv(reset){
     $('tv-more').style.display = (tvOffset < tvTotal && got.length) ? '' : 'none';
   } catch {
     if (generation !== tvGeneration) return;
-    $('tv-hint').textContent = 'Could not load channels. Try searching again or retry More.';
+    $('tv-hint').textContent = (typeof tr === 'function' ? tr('web_disc_tv_err', 'Could not load channels. Try searching again or retry More.') : 'Could not load channels. Try searching again or retry More.');
   } finally {
     if (generation === tvGeneration) {
       tvLoading = false;
@@ -211,7 +211,7 @@ async function sendTvToPlayer(url, button){
     await apiFormMutation('/livetv/play', {url});
     button.textContent = 'Sent ✓';
   } catch (e) {
-    if (e?.status === 409) { button.textContent = 'Offline'; toast('This channel is offline. Try another.'); return; }
+    if (e?.status === 409) { button.textContent = 'Offline'; toast((typeof tr === 'function' ? tr('web_disc_ch_offline', 'This channel is offline. Try another.') : 'This channel is offline. Try another.')); return; }
     if (e?.status === 404) { apiMutation('/load?url=' + encodeURIComponent(url)).catch(()=>{}); button.textContent = 'Sent ✓'; return; }
     toast('Could not reach the player');
   }
@@ -278,7 +278,7 @@ async function runTvProgrammes(){
   const q = $('tv-q').value.trim();
   $('tv-more').style.display = 'none';
   $('tv-results').innerHTML = '';
-  if (q.length < 2) { $('tv-hint').textContent = 'Type a programme title to search the guide.'; return; }
+  if (q.length < 2) { $('tv-hint').textContent = (typeof tr === 'function' ? tr('web_disc_epg_prompt', 'Type a programme title to search the guide.') : 'Type a programme title to search the guide.'); return; }
   $('tv-hint').innerHTML = '<span class="spin"></span> Searching the guide…';
   try {
     const d = await api('/livetv/programmes?q=' + encodeURIComponent(q));
@@ -303,7 +303,7 @@ async function runTvProgrammes(){
       };
     });
   } catch {
-    if (generation === tvGeneration) $('tv-hint').textContent = 'Could not search the guide.';
+    if (generation === tvGeneration) $('tv-hint').textContent = (typeof tr === 'function' ? tr('web_disc_epg_err', 'Could not search the guide.') : 'Could not search the guide.');
   }
 }
 
@@ -311,7 +311,7 @@ async function runTvProgrammes(){
 let tvGuidePoll = null;
 async function loadTvGuide(){
   let d;
-  try { d = await api('/livetv/guide'); } catch { $('tv-guide-status').textContent = 'Guide unavailable'; return; }
+  try { d = await api('/livetv/guide'); } catch { $('tv-guide-status').textContent = (typeof tr === 'function' ? tr('web_disc_epg_unavail', 'Guide unavailable') : 'Guide unavailable'); return; }
   const parts = [];
   if (!d.enabled) parts.push('Off. Import an XMLTV guide to see what is on.');
   else if (d.importing) parts.push('Importing ' + (d.source || 'guide') + '…');
@@ -639,7 +639,7 @@ function renderJfItems(items){
     ? '<div class="grid">' + items.map((it, itemIndex) => {
         const meta = [it.type, it.year || '', it.runtime ? fmt(it.runtime) : ''].filter(Boolean).join(' · ');
         const progress = it.runtime > 0 && it.progress > 0 ? Math.min(100, Math.round(it.progress / it.runtime * 100)) : 0;
-        return `<div class="card${it.image ? '' : ' poster-missing'}" role="button" tabindex="0" aria-label="${it.folder ? 'Open' : 'Play on Opal'} ${esc(it.name)}" data-id="${esc(it.id)}" data-folder="${it.folder}" data-type="${esc(it.type || '')}">
+        return `<div class="card${it.image ? '' : ' poster-missing'}" role="button" tabindex="0" aria-label="${it.folder ? 'Open' : (typeof tr === 'function' ? tr('web_common_play_app', 'Play on JeremieTstream') : 'Play on JeremieTstream')} ${esc(it.name)}" data-id="${esc(it.id)}" data-folder="${it.folder}" data-type="${esc(it.type || '')}">
           ${it.image ? `<img loading="lazy" src="${BASE}/api/jellyfin/poster?id=${encodeURIComponent(it.id)}">` : ''}
           <div class="jf-card-actions">
             <button data-jf-details="${itemIndex}" aria-label="View details" title="View details">i</button>
@@ -820,7 +820,7 @@ function renderRssItems(items, fetching){
         ${it.size ? `<span>${fmtSize(it.size)}</span>` : ''}
         <span class="actions"><button class="rss-details" data-details="${i}">Details</button>
         <button class="queue-btn" data-rss-queue="${i}">Queue</button>
-        <button class="play" data-url="${encodeURIComponent(it.magnet || '')}" data-title="${esc(it.title || '')}">Open on Opal</button></span>
+        <button class="play" data-url="${encodeURIComponent(it.magnet || '')}" data-title="${esc(it.title || '')}">${typeof tr === 'function' ? tr('web_common_open_app', 'Open on JeremieTstream') : 'Open on JeremieTstream'}</button></span>
       </div>
     </div>`).join('') || (fetching ? '<div class="empty"><span class="spin"></span></div>' : '<div class="empty">No items — refresh a feed</div>');
   if (html === lastHtml.rssItems) return;

@@ -7,6 +7,7 @@ const library = @import("../services/local_library.zig");
 const layout = @import("local_library_layout_pure.zig");
 const components = @import("components.zig");
 const icons = @import("icons");
+const i18n = @import("../core/i18n.zig");
 
 var test_rows: [3]dvui.Rect.Physical = undefined;
 var test_editor_fields: [2]dvui.Rect.Physical = undefined;
@@ -132,7 +133,7 @@ var phone_expanded = false;
 pub fn render() void {
     const phone = @import("builtin").os.tag == .ios and @import("media_card.zig").phone();
     if (phone) {
-        if (dvui.button(@src(), if (phone_expanded) "Hide local library" else "Local library", .{}, .{
+        if (dvui.button(@src(), if (phone_expanded) i18n.t(.loc_hide) else i18n.t(.loc_title), .{}, .{
             .expand = .horizontal,
             .background = true,
             .corners = theme.dims.rad_md,
@@ -158,7 +159,7 @@ pub fn render() void {
     defer panel.deinit();
 
     var header = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
-    _ = dvui.label(@src(), "Local library", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.loc_title)}, .{
         .expand = .horizontal,
         .gravity_y = 0.5,
         .font = dvui.themeGet().font_heading.withSize(theme.font_size.title).withWeight(.bold),
@@ -187,12 +188,12 @@ pub fn render() void {
         .corners = theme.dims.rad_sm,
     });
     root_entry.deinit();
-    if (components.actionButton(@src(), "Import folder", .primary, 60102)) {
+    if (components.actionButton(@src(), i18n.t(.loc_import_folder), .primary, 60102)) {
         if (library.addRoot(std.mem.sliceTo(&root_buf, 0))) {
             @memset(&root_buf, 0);
             library.scanAsync();
-            state.showToast("Media folder added");
-        } else state.showToast("Folder is unavailable");
+            state.showToast(i18n.t(.loc_folder_added));
+        } else state.showToast(i18n.t(.loc_folder_unavailable));
     }
     if (@import("builtin").is_test) test_rows[1] = root_controls.data().borderRectScale().r;
     root_controls.deinit();
@@ -218,8 +219,8 @@ pub fn render() void {
             .gravity_y = 0.5,
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
         });
-        if (components.iconButton(@src(), icons.tvg.lucide.@"trash-2", "Remove media folder", false)) {
-            if (library.removeRoot(root.id)) state.showToast("Media folder removed");
+        if (components.iconButton(@src(), icons.tvg.lucide.@"trash-2", i18n.t(.loc_remove_folder), false)) {
+            if (library.removeRoot(root.id)) state.showToast(i18n.t(.loc_folder_removed));
             break;
         }
     }
@@ -247,7 +248,7 @@ pub fn render() void {
     if (@import("builtin").is_test) test_rows[2] = controls.data().borderRectScale().r;
     controls.deinit();
     if (duplicates_only and @import("../services/phash.zig").hashing.load(.acquire))
-        _ = dvui.labelNoFmt(@src(), "Comparing videos for visual duplicates…", .{}, .{
+        _ = dvui.labelNoFmt(@src(), i18n.t(.loc_comparing_dupes), .{}, .{
             .expand = .horizontal,
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
         });
@@ -276,7 +277,7 @@ pub fn render() void {
         }) catch "";
         _ = dvui.labelNoFmt(@src(), meta, .{}, .{ .id_extra = index, .gravity_y = 0.5, .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary) });
         // Secondary action stays a quiet glyph (rule 3), not a filled button.
-        if (components.iconButton(@src(), icons.tvg.lucide.pencil, "Edit title and type", false)) {
+        if (components.iconButton(@src(), icons.tvg.lucide.pencil, i18n.t(.loc_edit_title_type), false)) {
             edit_id = item.id;
             @memset(&edit_title, 0);
             @memcpy(edit_title[0..item.title_len], item.title[0..item.title_len]);
@@ -285,7 +286,7 @@ pub fn render() void {
         }
     }
     if (items.len == 0)
-        _ = dvui.labelNoFmt(@src(), if (loadingSnapshot()) "Loading indexed files…" else layout.emptyHint(query.len, duplicates_only, roots.len), .{}, .{
+        _ = dvui.labelNoFmt(@src(), if (loadingSnapshot()) i18n.t(.loc_loading_indexed) else layout.emptyHint(query.len, duplicates_only, roots.len), .{}, .{
             .expand = .horizontal,
             .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 },
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
@@ -324,11 +325,11 @@ fn renderEditor() void {
     fields.deinit();
     var actions = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
     defer actions.deinit();
-    if (components.actionButton(@src(), "Save", .primary, 60103)) {
+    if (components.actionButton(@src(), i18n.t(.common_save), .primary, 60103)) {
         if (library.correct(edit_id, std.mem.sliceTo(&edit_title, 0), std.mem.sliceTo(&edit_kind, 0))) {
-            state.showToast("Metadata saved");
+            state.showToast(i18n.t(.loc_meta_saved));
             edit_id = 0;
-        } else state.showToast("Use a supported media type");
+        } else state.showToast(i18n.t(.loc_bad_type));
     }
-    if (components.actionButton(@src(), "Cancel", .secondary, 60104)) edit_id = 0;
+    if (components.actionButton(@src(), i18n.t(.common_cancel), .secondary, 60104)) edit_id = 0;
 }

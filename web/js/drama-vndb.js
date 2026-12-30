@@ -79,8 +79,8 @@ function renderDrama(rows, loading = false){
     <div class="card ${r.poster_path ? '' : 'poster-missing'}">
       ${r.poster_path ? `<img src="${esc(dramaPoster(r.poster_path, 'w342'))}" alt="" loading="lazy" decoding="async">` : ''}
       <div class="jf-card-actions">
-        <button class="drama-details" data-details="${i}" aria-label="Details">${mediaIcon('info')}</button>
-        <button class="play" data-i="${i}" aria-label="Play on Opal" title="Play on Opal">${mediaIcon('play')}</button>
+        <button class="drama-details" data-details="${i}" aria-label="${typeof tr === 'function' ? tr('web_common_details', 'Details') : 'Details'}">${mediaIcon('info')}</button>
+        <button class="play" data-i="${i}" aria-label="${typeof tr === 'function' ? tr('web_common_play_app', 'Play on JeremieTstream') : 'Play on JeremieTstream'}" title="${typeof tr === 'function' ? tr('web_common_play_app', 'Play on JeremieTstream') : 'Play on JeremieTstream'}">${mediaIcon('play')}</button>
       </div>
       <div class="cap" title="${esc(r.name)}">${esc(r.name)}</div>
       <div class="browse-card-meta">
@@ -92,7 +92,7 @@ function renderDrama(rows, loading = false){
   lastHtml.drama = html;
   $('dr-results').innerHTML = html;
   $('dr-results').querySelectorAll('button[data-i]').forEach(b => {
-    b.onclick = () => { api('/drama/play?idx=' + b.dataset.i).catch(()=>{}); b.textContent = 'Resolving…'; };
+    b.onclick = () => { api('/drama/play?idx=' + b.dataset.i).catch(()=>{}); b.textContent = (typeof tr === 'function' ? tr('web_common_resolving', 'Resolving…') : 'Resolving…'); };
   });
   $('dr-results').querySelectorAll('.drama-details').forEach(button => {
     const drama = rows[Number(button.dataset.details)] || {};
@@ -110,7 +110,7 @@ async function runVndb(){
   const q = $('vn-q').value.trim(); if (!q) return;
   const generation = ++vndbGeneration;
   clearInterval(vnWatch);
-  $('vn-hint').textContent = 'Searching…';
+  $('vn-hint').textContent = (typeof tr === 'function' ? tr('web_common_searching', 'Searching…') : 'Searching…');
   renderVndb([], true);
   try {
     await api('/vndb/search?q=' + encodeURIComponent(q));

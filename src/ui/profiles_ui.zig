@@ -15,6 +15,8 @@ const state = @import("../core/state.zig");
 const profiles = @import("../services/profiles.zig");
 const pure = @import("../services/profiles_pure.zig");
 const mp = @import("../services/maturity_pure.zig");
+const i18n = @import("../core/i18n.zig");
+const brand = @import("../core/brand.zig");
 
 // ── UI-thread state ──────────────────────────────────────────────────────────
 var switch_open: bool = false;
@@ -163,7 +165,7 @@ pub fn renderPicker() void {
 
     var title_font = dvui.themeGet().font_body;
     title_font.size = theme.font_size.display;
-    _ = dvui.labelNoFmt(@src(), "Who's watching?", .{ .align_x = 0.5 }, .{
+    _ = dvui.labelNoFmt(@src(), i18n.t(.prof_whos_watching), .{ .align_x = 0.5 }, .{
         .gravity_x = 0.5,
         .font = title_font,
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
@@ -219,7 +221,7 @@ pub fn renderPicker() void {
     if (target_len > 0 and !profiles.restartRequested()) {
         const src = profiles.pinSourceFor(target[0..target_len]) orelse .none;
         if (src != .none) {
-            _ = dvui.labelNoFmt(@src(), if (src == .owner) "Main profile PIN" else "PIN", .{}, .{
+            _ = dvui.labelNoFmt(@src(), if (src == .owner) i18n.t(.prof_main_pin) else "PIN", .{}, .{
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
                 .gravity_x = 0.5,
                 .margin = .{ .x = 0, .y = theme.spacing.md, .w = 0, .h = theme.spacing.xs },
@@ -241,12 +243,12 @@ pub fn renderPicker() void {
             });
             const enter = te.enter_pressed;
             te.deinit();
-            if (components.actionButton(@src(), "Unlock", .primary, 7301) or enter) attemptSwitch();
+            if (components.actionButton(@src(), i18n.t(.prof_unlock), .primary, 7301) or enter) attemptSwitch();
         }
     }
 
     if (message_len > 0 or profiles.restartRequested()) {
-        _ = dvui.labelNoFmt(@src(), if (profiles.restartRequested()) "Switching profile..." else message[0..message_len], .{ .align_x = 0.5 }, .{
+        _ = dvui.labelNoFmt(@src(), if (profiles.restartRequested()) i18n.t(.prof_switching) else message[0..message_len], .{ .align_x = 0.5 }, .{
             .gravity_x = 0.5,
             .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
             .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 },
@@ -336,7 +338,7 @@ pub fn blocksKid() bool {
     components.emptyState(icons.tvg.lucide.lock, "Locked in kid mode", "Ask a grown-up to switch profile to change settings or sources.");
     var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_x = 0.5 });
     defer row.deinit();
-    if (components.actionButton(@src(), "Switch profile", .secondary, 7302)) openSwitcher(null);
+    if (components.actionButton(@src(), i18n.t(.prof_switch_profile), .secondary, 7302)) openSwitcher(null);
     return true;
 }
 
@@ -390,7 +392,8 @@ fn field(buf: []u8, placeholder: []const u8, password: bool, id_extra: usize) vo
 pub fn renderSettingsTab() void {
     const running = profiles.runningProfile();
     const owner = running.isDefault() and !running.kid;
-    _ = dvui.labelNoFmt(@src(), "Each profile has its own history, library, favorites, recommendations and device sync. Switching restarts Opal into that profile.", .{}, .{
+    var prb: [256]u8 = undefined;
+        _ = dvui.labelNoFmt(@src(), i18n.tf(&prb, .prof_intro_fmt, &.{brand.name}), .{}, .{
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
         .expand = .horizontal,
     });
@@ -432,10 +435,10 @@ pub fn renderSettingsTab() void {
                 .margin = .{ .x = theme.spacing.sm, .y = 0, .w = 0, .h = 0 },
             });
             if (p.hasPin()) dvui.icon(@src(), "PIN set", icons.tvg.lucide.lock, .{}, .{ .id_extra = i, .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary), .gravity_y = 0.5, .min_size_content = theme.iconSize(.sm) });
-            if (!is_running and components.actionButton(@src(), "Switch", .secondary, 7500 + i)) {
+            if (!is_running and components.actionButton(@src(), i18n.t(.prof_switch), .secondary, 7500 + i)) {
                 openSwitcher(pid);
             }
-            if (editable and components.iconButton(@src(), icons.tvg.lucide.pencil, "Edit", edit_len > 0 and std.mem.eql(u8, edit_id[0..edit_len], pid))) {
+            if (editable and components.iconButton(@src(), icons.tvg.lucide.pencil, i18n.t(.prof_edit), edit_len > 0 and std.mem.eql(u8, edit_id[0..edit_len], pid))) {
                 if (edit_len > 0 and std.mem.eql(u8, edit_id[0..edit_len], pid)) {
                     edit_len = 0;
                 } else {
@@ -460,7 +463,7 @@ pub fn renderSettingsTab() void {
             var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = i, .expand = .horizontal });
             defer row.deinit();
             field(edit_name[0..pure.NAME_MAX], "Name", false, 7610 + i);
-            if (components.actionButton(@src(), "Rename", .secondary, 7620 + i)) {
+            if (components.actionButton(@src(), i18n.t(.prof_rename), .secondary, 7620 + i)) {
                 if (profiles.rename(.ui, pid, zText(&edit_name))) |_| state.showToast("Renamed") else |e| state.showToast(editError(e));
             }
         }
@@ -473,9 +476,9 @@ pub fn renderSettingsTab() void {
             var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = i + 50, .expand = .horizontal });
             defer row.deinit();
             field(edit_pin[0..pure.PIN_MAX], "4-8 digits", true, 7650 + i);
-            if (components.actionButton(@src(), if (zText(&edit_pin).len == 0) "Clear PIN" else "Save PIN", .secondary, 7660 + i)) {
+            if (components.actionButton(@src(), if (zText(&edit_pin).len == 0) i18n.t(.prof_clear_pin) else i18n.t(.prof_save_pin), .secondary, 7660 + i)) {
                 if (profiles.setPin(.ui, pid, zText(&edit_pin))) |_| {
-                    state.showToast(if (zText(&edit_pin).len == 0) "PIN cleared" else "PIN saved");
+                    state.showToast(if (zText(&edit_pin).len == 0) i18n.t(.prof_pin_cleared) else i18n.t(.prof_pin_saved));
                 } else |e| state.showToast(editError(e));
                 @memset(&edit_pin, 0);
             }
@@ -496,9 +499,9 @@ pub fn renderSettingsTab() void {
                 var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .id_extra = i + 60, .expand = .horizontal, .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
                 defer row.deinit();
                 if (need_pin) field(parent_pin[0..pure.PIN_MAX], "Main profile PIN", true, 7675 + i);
-                if (components.actionButton(@src(), "Apply age limits", .primary, 7676 + i)) {
+                if (components.actionButton(@src(), i18n.t(.prof_apply_age), .primary, 7676 + i)) {
                     if (profiles.setKidOptions(.ui, pid, next.kid, next.cap, next.allow_unrated, zText(&parent_pin))) |_| {
-                        state.showToast("Saved - applies the next time this profile opens");
+                        state.showToast(i18n.t(.prof_age_saved));
                     } else |e| state.showToast(editError(e));
                     @memset(&parent_pin, 0);
                 }
@@ -509,7 +512,7 @@ pub fn renderSettingsTab() void {
                 if (!is_running and components.confirmDangerButton(@src(), "Delete profile and its data", 7680 + i)) {
                     if (profiles.delete(.ui, pid)) |_| {
                         edit_len = 0;
-                        state.showToast("Profile deleted");
+                        state.showToast(i18n.t(.prof_deleted));
                     } else |e| state.showToast(editError(e));
                 }
             }
@@ -523,17 +526,17 @@ pub fn renderSettingsTab() void {
     components.toggleRow(@src(), "Kid profile", "Starts at PG / TV-PG; unrated titles hidden", &new_kid);
     var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
     defer row.deinit();
-    if (components.actionButton(@src(), "Create profile", .primary, 7703)) {
+    if (components.actionButton(@src(), i18n.t(.prof_create), .primary, 7703)) {
         const color: pure.Color = @fromBackingInt(@intCast(@as(u3, @intCast(profiles.count() % COLOR_LABELS.len))));
         if (profiles.create(.ui, zText(&new_name), color, new_kid, zText(&new_pin))) |_| {
             @memset(&new_name, 0);
             @memset(&new_pin, 0);
             new_kid = false;
-            state.showToast("Profile created");
+            state.showToast(i18n.t(.prof_created));
         } else |e| state.showToast(editError(e));
     }
     if (!running.hasPin() and n > 1) {
-        _ = dvui.labelNoFmt(@src(), "Tip: set a PIN on the main profile so kid profiles cannot switch out.", .{}, .{
+        _ = dvui.labelNoFmt(@src(), i18n.t(.prof_pin_tip), .{}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.warning),
             .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 },
         });

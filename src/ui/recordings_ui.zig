@@ -11,6 +11,7 @@ const io = @import("../core/io_global.zig");
 const recorder = @import("../services/recorder.zig");
 const epg = @import("../services/epg.zig");
 const ipure = @import("../services/iptv_pure.zig");
+const i18n = @import("../core/i18n.zig");
 
 /// The channel the Record panel is open for (a copy: the results grid is
 /// rewritten by fetch workers).
@@ -48,7 +49,7 @@ fn scheduleFor(ch: *const ipure.IptvChannel, start_s: i64, duration_s: u32) void
     if (desktop_recording) {
         if (@import("../services/offline.zig").scheduleOnDesktop(url, start_s, duration_s, REPEATS[repeat_choice])) {
             target = null;
-            @import("../core/state.zig").showToast("Requesting desktop recording…");
+            @import("../core/state.zig").showToast(i18n.t(.rec_requesting));
         } else setMessage("Check Device sync or wait for the previous request.");
         return;
     }
@@ -82,7 +83,7 @@ fn renderPanel(ch: *const ipure.IptvChannel) void {
 
     var title_buf: [200]u8 = undefined;
     const name = ch.name[0..@min(ch.name_len, ch.name.len)];
-    components.sectionHeader(std.fmt.bufPrint(&title_buf, "Record {s}", .{name}) catch "Record");
+    components.sectionHeader(i18n.tf(&title_buf, .rec_record_fmt, &.{name}));
 
     if (comptime @import("builtin").os.tag == .ios) {
         if (@import("../services/offline.zig").recordingServer()) |peer| {
@@ -126,10 +127,10 @@ fn renderPanel(ch: *const ipure.IptvChannel) void {
 
     var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .margin = .{ .x = 0, .y = theme.spacing.sm, .w = 0, .h = 0 } });
     defer row.deinit();
-    if (components.actionButton(@src(), "Schedule recording", .primary, 3)) {
+    if (components.actionButton(@src(), i18n.t(.rec_schedule), .primary, 3)) {
         scheduleFor(ch, now + START_OFFSETS[start_choice], LENGTH_SECS[length_choice]);
     }
-    if (components.actionButton(@src(), "Close", .secondary, 4)) target = null;
+    if (components.actionButton(@src(), i18n.t(.common_close), .secondary, 4)) target = null;
 }
 
 fn renderList() void {
@@ -142,7 +143,7 @@ fn renderList() void {
         .margin = .{ .x = theme.spacing.sm, .y = theme.spacing.sm, .w = theme.spacing.sm, .h = 0 },
     });
     defer box.deinit();
-    components.sectionHeader("Recordings");
+    components.sectionHeader(i18n.t(.rec_title));
 
     const now = io.timestamp();
     for (jobs[0..n], 0..) |*job, i| {
@@ -182,10 +183,10 @@ fn renderList() void {
 
         const base: usize = 9100 + i * 4;
         if (job.status == .done and job.out_len > 0) {
-            if (components.actionButton(@src(), "Play", .primary, base)) @import("../services/browser.zig").loadContentDirect(job.outSlice());
+            if (components.actionButton(@src(), i18n.t(.rec_play), .primary, base)) @import("../services/browser.zig").loadContentDirect(job.outSlice());
         }
         if (job.status == .scheduled or job.status == .recording) {
-            if (components.actionButton(@src(), if (job.status == .recording) "Stop" else "Cancel", .secondary, base + 1)) recorder.cancel(job.id);
-        } else if (components.actionButton(@src(), "Remove", .secondary, base + 2)) recorder.remove(job.id);
+            if (components.actionButton(@src(), if (job.status == .recording) i18n.t(.rec_stop) else i18n.t(.common_cancel), .secondary, base + 1)) recorder.cancel(job.id);
+        } else if (components.actionButton(@src(), i18n.t(.rec_remove), .secondary, base + 2)) recorder.remove(job.id);
     }
 }

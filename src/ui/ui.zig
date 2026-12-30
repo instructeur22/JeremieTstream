@@ -12,6 +12,7 @@ const metadata_dialog = @import("metadata_dialog.zig");
 const components = @import("components.zig");
 const builtin = @import("builtin");
 const build_options = @import("build_options");
+const i18n = @import("../core/i18n.zig");
 
 pub const renderHeader = @import("header.zig").renderHeader;
 pub const renderTabBar = @import("header.zig").renderTabBar;
@@ -125,7 +126,7 @@ pub fn triggerFileOpen() void {
     FileOpenState.running.store(true, .release);
     @import("../core/workers.zig").spawn(FileOpenState.dialogWorker, .{owner}) catch {
         FileOpenState.running.store(false, .release);
-        state.showToast("Could not open the file picker");
+        state.showToast(i18n.t(.ui_picker_err));
     };
 }
 
@@ -139,7 +140,7 @@ pub fn pollFileOpen() void {
     }
     if (FileOpenState.pending.load(.acquire)) {
         if (FileOpenState.failed) {
-            state.showToast("Could not read the selected path. Try a shorter filename.");
+            state.showToast(i18n.t(.ui_path_read_err));
             FileOpenState.failed = false;
         } else if (FileOpenState.file_path_len > 0) {
             @import("onboarding.zig").finish();
@@ -194,7 +195,7 @@ pub fn renderWorkspaceModals() void {
             });
             defer body.deinit();
 
-            _ = dvui.label(@src(), "Workspace name:", .{}, .{
+            _ = dvui.label(@src(), "{s}", .{i18n.t(.ui_ws_name_lbl)}, .{
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
                 .margin = .{ .x = 0, .y = 0, .w = 0, .h = theme.spacing.xs },
             });
@@ -222,7 +223,7 @@ pub fn renderWorkspaceModals() void {
             var btn_row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
             defer btn_row.deinit();
 
-            if (dvui.button(@src(), "Save", .{}, .{
+            if (dvui.button(@src(), i18n.t(.common_save), .{}, .{
                 .color_fill = @import("color_compat.zig").wrap(theme.colors.accent),
                 .color_text = @import("color_compat.zig").wrap(theme.colors.text_on_accent),
                 .corners = theme.dims.rad_md,
@@ -241,7 +242,7 @@ pub fn renderWorkspaceModals() void {
                 s.deinit();
             }
 
-            if (dvui.button(@src(), "Cancel", .{}, .{
+            if (dvui.button(@src(), i18n.t(.common_cancel), .{}, .{
                 .color_fill = @import("color_compat.zig").wrap(theme.transparent),
                 .color_fill_hover = @import("color_compat.zig").wrap(theme.colors.bg_hover),
                 .color_fill_press = @import("color_compat.zig").wrap(theme.colors.bg_elevated),
@@ -286,12 +287,12 @@ pub fn renderWorkspaceModals() void {
             defer body.deinit();
 
             if (state.app.ws_count == 0) {
-                _ = dvui.label(@src(), "No saved workspaces yet.", .{}, .{
+                _ = dvui.label(@src(), "{s}", .{i18n.t(.ui_no_ws)}, .{
                     .color_text = @import("color_compat.zig").wrap(theme.colors.text_secondary),
                     .margin = .{ .x = 0, .y = 12, .w = 0, .h = 4 },
                     .gravity_x = 0.5,
                 });
-                _ = dvui.label(@src(), "Save one first with the save button.", .{}, .{
+                _ = dvui.label(@src(), "{s}", .{i18n.t(.ui_no_ws_hint)}, .{
                     .color_text = @import("color_compat.zig").wrap(theme.colors.text_tertiary),
                     .gravity_x = 0.5,
                     .margin = .{ .x = 0, .y = 0, .w = 0, .h = 12 },

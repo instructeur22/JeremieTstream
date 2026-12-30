@@ -5,6 +5,7 @@ const std = @import("std");
 const state = @import("../core/state.zig");
 const Player = @import("../player/player.zig").MediaPlayer;
 const mpv = @import("../core/c.zig").mpv;
+const i18n = @import("../core/i18n.zig");
 
 extern fn opal_pip_supported() bool;
 extern fn opal_pip_begin(position: f64, duration: f64, rate: f64) bool;
@@ -40,7 +41,7 @@ pub fn toggle(p: *Player) void {
     shutdown();
     const snap = p.playbackSnapshot();
     if (!opal_pip_begin(snap.time_pos, duration(p), if (snap.paused) 0 else snap.speed)) {
-        state.showToast("Picture in Picture unavailable");
+        state.showToast(i18n.t(.pip_unavailable));
         return;
     }
     serial = p.load_serial;
@@ -98,7 +99,7 @@ export fn opal_pip_command(command: c_int, seconds: f64) callconv(.c) bool {
 
 export fn opal_pip_closed(background: bool, failed: bool) callconv(.c) void {
     if (owner.swap(0, .acq_rel) == 0) return;
-    if (failed) state.showToast("Picture in Picture unavailable");
+    if (failed) state.showToast(i18n.t(.pip_unavailable));
     if (background) @import("../core/power.zig").suspendBackgroundVideo();
     state.wakeUi();
 }

@@ -15,6 +15,7 @@ const podcasts = @import("../services/podcasts.zig");
 const tmdb_pure = @import("../services/tmdb_pure.zig");
 const episode_pure = @import("podcast_episode_pure.zig");
 const anime_images = @import("anime_images.zig");
+const i18n = @import("../core/i18n.zig");
 
 const Snapshot = podcasts.Snapshot;
 const loadPopularOnce = podcasts.loadPopularOnce;
@@ -59,7 +60,7 @@ pub fn renderContent() void {
     }
 
     if (view.fetch_error) {
-        _ = dvui.label(@src(), "Failed to fetch — check your connection", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{i18n.t(.pod_fetch_err)}, .{
             .color_text = @import("color_compat.zig").wrap(theme.colors.danger),
             .padding = .{ .x = 12, .y = 8, .w = 0, .h = 0 },
         });
@@ -277,7 +278,7 @@ fn renderEpisodes(view: *const Snapshot) void {
         const back = if (phone)
             components.iconButtonTouch(@src(), icons.tvg.lucide.@"chevron-left", "Back", 44, 20)
         else
-            components.iconButton(@src(), icons.tvg.lucide.@"arrow-left", "Back", false);
+            components.iconButton(@src(), icons.tvg.lucide.@"arrow-left", i18n.t(.common_back), false);
         if (back) {
             closeEpisodes();
             return;
@@ -302,7 +303,7 @@ fn renderEpisodes(view: *const Snapshot) void {
             if (view.selected_idx) |idx| {
                 var center = dvui.box(@src(), .{}, .{ .gravity_x = 0.5 });
                 defer center.deinit();
-                if (components.actionButton(@src(), "Retry now", .secondary, 52104)) loadEpisodes(idx);
+                if (components.actionButton(@src(), i18n.t(.pod_retry_now), .secondary, 52104)) loadEpisodes(idx);
             }
         } else components.emptyState(icons.tvg.lucide.podcast, "No episodes found", "This show did not publish a readable RSS episode list.");
         return;
@@ -340,17 +341,17 @@ fn renderEpisodes(view: *const Snapshot) void {
                 .padding = .{ .x = inset, .y = 0, .w = inset, .h = theme.spacing.sm },
             });
             defer paging.deinit();
-            if (view.episode_offset > 0 and components.actionButton(@src(), if (narrow) "Previous" else "Previous episodes", .secondary, 52101))
+            if (view.episode_offset > 0 and components.actionButton(@src(), if (narrow) i18n.t(.pod_prev) else i18n.t(.pod_prev_eps), .secondary, 52101))
                 podcasts.changeEpisodePage(view.generation, false);
             if (!narrow) _ = dvui.label(@src(), "{d}–{d} of {d} published episodes", range, .{
                 .color_text = cc.wrap(theme.colors.text_secondary),
                 .gravity_y = 0.5,
                 .margin = .{ .x = 0, .y = 0, .w = theme.spacing.sm, .h = 0 },
             });
-            if (view.episode_offset + view.episode_count < view.episode_total and components.actionButton(@src(), if (narrow) "Next" else "Next episodes", .secondary, 52102))
+            if (view.episode_offset + view.episode_count < view.episode_total and components.actionButton(@src(), if (narrow) i18n.t(.pod_next) else i18n.t(.pod_next_eps), .secondary, 52102))
                 podcasts.changeEpisodePage(view.generation, true);
         }
-        if (view.episodes_failed) _ = dvui.label(@src(), "Showing saved episodes. Reconnecting…", .{}, .{
+        if (view.episodes_failed) _ = dvui.label(@src(), "{s}", .{i18n.t(.pod_saved_reconnecting)}, .{
             .color_text = cc.wrap(theme.colors.text_secondary),
             .padding = .{ .x = theme.spacing.xl, .y = 0, .w = theme.spacing.xl, .h = theme.spacing.sm },
         });
@@ -359,7 +360,7 @@ fn renderEpisodes(view: *const Snapshot) void {
                 .color_text = cc.wrap(theme.colors.text_secondary),
                 .padding = .{ .x = theme.spacing.md, .y = theme.spacing.xs, .h = theme.spacing.xs },
             });
-        } else if (!phone) components.sectionHeader("Episodes");
+        } else if (!phone) components.sectionHeader(i18n.t(.pod_episodes));
         hero_h = head.data().rect.h;
     }
 

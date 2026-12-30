@@ -57,7 +57,7 @@ async function loadTorrents(){
       hint.setAttribute('role', 'alert'); $('torrents').prepend(hint);
     }
     hint.textContent = (error?.message || 'Could not refresh transfers.') + (lastHtml.torrents ? ' Previously loaded transfers remain visible.' : '');
-    const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Retry'; retry.onclick = () => loadTorrents();
+    const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = (typeof tr === 'function' ? tr('web_common_retry', 'Retry') : 'Retry'); retry.onclick = () => loadTorrents();
     hint.append(' ', retry);
   }
 }
@@ -73,7 +73,7 @@ async function changeTransfer(button){
     const name = decodeURIComponent(button.dataset.name || 'this transfer');
     const note = kind === 'torrent' || button.dataset.keepsFile === '1'
       ? 'Completed files stay on disk.' : 'Partial data will be deleted.';
-    if (!confirm(`Remove “${name}” from Opal? ${note}`)) return;
+    if (!confirm(`${typeof tr === 'function' ? tr('web_cat_rm_prefix', 'Remove “') : 'Remove “'}${name}${typeof tr === 'function' ? tr('web_cat_rm_suffix', '” from JeremieTstream? ') : '” from JeremieTstream? '}${note}`)) return;
   }
   const params = new URLSearchParams({action});
   for (const key of ['id','idx','token','file','value']) {
@@ -122,7 +122,7 @@ function wireTorrentFiles(){
         // Classify on the FILE NAME; the /stream URL hides the extension in a
         // query param (see playback_target_pure).
         dispatchPlay(streamUrl(f.rel), f.name, () => {
-          pb.textContent = 'Sent ✓';
+          pb.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent ✓') : 'Sent ✓');
           apiMutation('/downloads/play?file=' + encodeURIComponent(f.rel)).catch(()=>{});
         }, f.name);
         if (PLAY_HERE && f.progress < 100 && classifyPlayable(f.name) === 'direct')
@@ -253,8 +253,8 @@ async function loadDownloads(){
         if (HOSTED) return openPlayer(rel);
         return playInBrowser(streamUrl(rel), rel, rel);
       }
-      button.textContent = 'Sent ✓';
-      apiMutation('/downloads/play?file=' + button.dataset.n).catch(() => { button.textContent = 'Retry on Opal'; });
+      button.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent ✓') : 'Sent ✓');
+      apiMutation('/downloads/play?file=' + button.dataset.n).catch(() => { button.textContent = (typeof tr === 'function' ? tr('web_cat_retry_app', 'Retry on JeremieTstream') : 'Retry on JeremieTstream'); });
     });
     downloads.querySelectorAll('[data-file-action]').forEach(button => button.onclick = async () => {
       const action = button.dataset.fileAction, name = decodeURIComponent(button.dataset.n || '');
@@ -418,7 +418,7 @@ async function loadBrowse(force){
     if (!await waitForBrowseIdle(generation) || generation !== browseGeneration) return;
     await api(browseEndpoint());
   }
-  catch { $('browse-hint').textContent = 'Could not start the catalog request.'; return; }
+  catch { $('browse-hint').textContent = (typeof tr === 'function' ? tr('web_cat_req_err', 'Could not start the catalog request.') : 'Could not start the catalog request.'); return; }
 
   let tries = 0;
   browseWatch = settledInterval(async () => {
@@ -439,7 +439,7 @@ async function loadBrowse(force){
       }
     } catch {
       clearInterval(browseWatch);
-      $('browse-hint').textContent = 'Catalog temporarily unavailable. Try again.';
+      $('browse-hint').textContent = (typeof tr === 'function' ? tr('web_cat_unavail', 'Catalog temporarily unavailable. Try again.') : 'Catalog temporarily unavailable. Try again.');
     }
   }, 500);
 }
@@ -558,7 +558,7 @@ async function openMovie(id, title, imdb = ''){
   try {
     const d = await api('/movie?id=' + id + (imdb ? '&imdb=' + encodeURIComponent(imdb) : ''));
     if (!detailsCurrent(generation)) return;
-    if (d.error) { $('show-meta').textContent = 'Details unavailable — you can still find streams.'; return; }
+    if (d.error) { $('show-meta').textContent = (typeof tr === 'function' ? tr('web_cat_details_unavail', 'Details unavailable — you can still find streams.') : 'Details unavailable — you can still find streams.'); return; }
     const meta = d.meta || d;
     if (meta.title || meta.name) $('show-title').textContent = meta.title || meta.name;
     $('show-meta').textContent = detailsMeta([
@@ -575,7 +575,7 @@ async function openMovie(id, title, imdb = ''){
   } catch (error) {
     if (!detailsCurrent(generation)) return;
     if (error?.status === 403) { blockedByProfile(error); return; }
-    $('show-meta').textContent = 'Details unavailable — you can still find streams.';
+    $('show-meta').textContent = (typeof tr === 'function' ? tr('web_cat_details_unavail', 'Details unavailable — you can still find streams.') : 'Details unavailable — you can still find streams.');
   }
 }
 // Kid profile: the server refuses titles above the age limit (or unrated).

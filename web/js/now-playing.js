@@ -62,7 +62,7 @@ function applyStatus(d){
   const duration = Number.isFinite(+d.dur) ? Math.max(0, +d.dur) : 0;
   const position = Number.isFinite(+d.pos) ? Math.max(0, +d.pos) : 0;
 
-  setStatusText('np-title', active ? d.title : 'Nothing playing');
+  setStatusText('np-title', active ? d.title : (typeof tr === 'function' ? tr('web_np_nothing', 'Nothing playing') : 'Nothing playing'));
   setStatusText('np-sub', active
     ? (d.subtitle || `${state} on desktop`)
     : 'Play something from Search, or on the desktop.');
@@ -182,7 +182,7 @@ $('np-retry').onclick = async () => {
   if (retryPending) return;
   retryPending = true;
   $('np-retry').disabled = true;
-  $('np-retry').textContent = 'Retrying…';
+  $('np-retry').textContent = (typeof tr === 'function' ? tr('web_common_retrying', 'Retrying…') : 'Retrying…');
   try {
     await apiMutation('/player/action?action=retry');
     toast('Retrying playback');
@@ -190,7 +190,7 @@ $('np-retry').onclick = async () => {
     toast(e.message || 'Could not retry playback');
   } finally {
     retryPending = false;
-    $('np-retry').textContent = 'Try again';
+    $('np-retry').textContent = (typeof tr === 'function' ? tr('web_common_try_again', 'Try again') : 'Try again');
     if (!$('np-retry').hidden) $('np-retry').disabled = false;
   }
 };
@@ -240,7 +240,7 @@ async function loadCastDevices(){
     const d = await api('/cast/devices');
     const devices = d.devices || [];
     $('cast-hint').textContent = d.scanning
-      ? 'Scanning your network…'
+      ? (typeof tr === 'function' ? tr('web_np_scanning', 'Scanning your network…') : 'Scanning your network…')
       : devices.length ? `${devices.length} device${devices.length === 1 ? '' : 's'} found` : 'No Chromecast, DLNA or AirPlay devices found on this network.';
     $('cast-stop').hidden = !d.casting;
     $('cast-devices').innerHTML = devices.map((x, i) => `
@@ -274,7 +274,7 @@ async function loadCastDevices(){
     // The server times a pairing out, so polling while it runs always ends.
     if (castPairActive(pairing)) castWatch = setTimeout(loadCastDevices, 1000);
     else if (d.scanning && castPolls++ < 20) castWatch = setTimeout(loadCastDevices, 900);
-  } catch { $('cast-hint').textContent = 'Could not scan the network from the Opal machine.'; }
+  } catch { $('cast-hint').textContent = (typeof tr === 'function' ? tr('web_np_scan_err', 'Could not scan the network from the JeremieTstream machine.') : 'Could not scan the network from the JeremieTstream machine.'); }
 }
 $('b-cast').onclick = () => {
   const open = $('cast-panel').hidden;
@@ -282,7 +282,7 @@ $('b-cast').onclick = () => {
   if (open) { castPolls = 0; loadCastDevices(); loadCastStatus(); }
 };
 $('cast-scan').onclick = async () => {
-  castPolls = 0; $('cast-hint').textContent = 'Scanning your network…';
+  castPolls = 0; $('cast-hint').textContent = (typeof tr === 'function' ? tr('web_np_scanning', 'Scanning your network…') : 'Scanning your network…');
   await api('/cast/scan').catch(()=>{}); loadCastDevices();
 };
 $('cast-stop').onclick = async () => {
@@ -449,7 +449,7 @@ function wirePlayerTools(){
 }
 async function runPlayerAction(action, value, control){
   if (control) control.disabled = true;
-  $('player-tools-state').textContent = 'Applying playback change…';
+  $('player-tools-state').textContent = (typeof tr === 'function' ? tr('web_np_applying', 'Applying playback change…') : 'Applying playback change…');
   const suffix = '&action=' + encodeURIComponent(action)
     + (value === undefined ? '' : '&value=' + encodeURIComponent(value));
   try {
@@ -467,7 +467,7 @@ async function loadPlayerTools(force){
   try {
     const d = await api('/player');
     if (force || !$('player-tools-body').contains(document.activeElement)) renderPlayerTools(d);
-  } catch { $('player-tools-state').textContent = 'No desktop player is available.'; }
+  } catch { $('player-tools-state').textContent = (typeof tr === 'function' ? tr('web_np_no_player', 'No desktop player is available.') : 'No desktop player is available.'); }
   if (!$('player-tools').hidden) playerToolsWatch = setTimeout(() => loadPlayerTools(false), 2500);
 }
 
@@ -490,7 +490,7 @@ if ($('np-choose-source')) $('np-choose-source').onclick = async () => {
     if (typeof renderSearchFilterChips === 'function') renderSearchFilterChips();
     openPage('search');
     runSearch();
-    toast('Choose another source in Opal. Your playback position is kept.');
+    toast((typeof tr === 'function' ? tr('web_np_switch_source', 'Choose another source in JeremieTstream. Your playback position is kept.') : 'Choose another source in JeremieTstream. Your playback position is kept.'));
   } catch (error) { toast(error?.message || 'Could not open sources'); }
   finally { button.disabled = false; }
 };

@@ -10,6 +10,8 @@ const state = @import("../core/state.zig");
 const search = @import("../services/search.zig");
 const plugins = @import("../services/plugin_repo.zig");
 const wanted = @import("../services/wanted.zig");
+const i18n = @import("../core/i18n.zig");
+const brand = @import("../core/brand.zig");
 
 pub fn header(film: *const state.TmdbItem, width: f32) void {
     const title = film.title[0..film.title_len];
@@ -66,7 +68,7 @@ pub fn header(film: *const state.TmdbItem, width: f32) void {
         if (film.overview_len > 0) {
             const id = dvui.Id.extendId(info.data().id, @src(), @as(u32, @bitCast(film.id)));
             var expanded = dvui.dataGet(null, id, "synopsis", bool) orelse false;
-            if (components.actionButton(@src(), if (expanded) "Hide synopsis" else "Synopsis", .secondary, 0)) {
+            if (components.actionButton(@src(), if (expanded) i18n.t(.mov_hide_synopsis) else i18n.t(.mov_synopsis), .secondary, 0)) {
                 expanded = !expanded;
                 dvui.dataSet(null, id, "synopsis", expanded);
             }
@@ -122,8 +124,8 @@ pub fn sources(film: *const state.TmdbItem, count: usize, loading: bool, progres
         wanted_generation = generation;
     }
     wantedButton(film);
-    if (components.actionButton(@src(), "Manage sources", .secondary, 2)) state.app.router.navigate(.connect);
-    if (components.actionButton(@src(), "Install starter sources", .secondary, 3)) {
+    if (components.actionButton(@src(), i18n.t(.mov_manage_sources), .secondary, 2)) state.app.router.navigate(.connect);
+    if (components.actionButton(@src(), i18n.t(.mov_install_starter), .secondary, 3)) {
         const result = plugins.installStarterPack();
         state.showToast(result.message());
         if (result.ready()) search.submitMovie(film);
@@ -133,19 +135,20 @@ pub fn sources(film: *const state.TmdbItem, count: usize, loading: bool, progres
 fn wantedButton(film: *const state.TmdbItem) void {
     if (wanted_id) |wid| {
         if (components.heroButton(@src(), icons.tvg.lucide.@"bell-ring", "Auto-grab on · check now", .secondary, 1)) {
-            state.showToast(if (wanted.checkNow(wid)) "Searching for a copy now" else "Wanted item not found");
+            state.showToast(if (wanted.checkNow(wid)) i18n.t(.mov_searching_copy) else i18n.t(.mov_wanted_not_found));
         }
         return;
     }
-    if (components.actionButton(@src(), "Auto-grab when available", .secondary, 1)) {
+    if (components.actionButton(@src(), i18n.t(.mov_auto_grab), .secondary, 1)) {
         switch (wanted.add(.{ .kind = .movie, .title = film.title[0..film.title_len], .year = filmYear(film) })) {
             .added, .exists => |id| {
                 wanted_id = id;
-                state.showToast("Added to Wanted — Opal will grab it when a copy appears");
+                var wb: [160]u8 = undefined;
+                state.showToast(i18n.tf(&wb, .mov_wanted_added_fmt, &.{brand.name}));
             },
-            .full => state.showToast("Wanted list is full"),
+            .full => state.showToast(i18n.t(.mov_wanted_full)),
             .invalid => |why| state.showToast(why),
-            .unavailable => state.showToast("Wanted list is unavailable right now"),
+            .unavailable => state.showToast(i18n.t(.mov_wanted_unavailable)),
         }
     }
 }
