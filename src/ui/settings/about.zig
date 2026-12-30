@@ -185,11 +185,19 @@ pub fn renderAboutTab() void {
             .id_extra = 2546,
             .color_text = @import("../color_compat.zig").wrap(theme.colors.text_secondary),
         });
-        _ = dvui.label(@src(), "{s}", .{i18n.t(.about_tmdb_notice)}, .{
-            .id_extra = 2547,
-            .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
-            .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xs },
-        });
+        {
+            var tmdb_tl = dvui.textLayout(@src(), .{ .break_lines = true }, .{
+                .id_extra = 2547,
+                .expand = .horizontal,
+                .background = false,
+                .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
+                .margin = .{ .x = 0, .y = theme.spacing.xxs, .w = 0, .h = theme.spacing.xs },
+            });
+            tmdb_tl.addText(i18n.t(.about_tmdb_notice), .{
+                .color_text = @import("../color_compat.zig").wrap(theme.colors.text_tertiary),
+            });
+            tmdb_tl.deinit();
+        }
 
         const auto_check_before = state.app.auto_check_updates;
         components.toggleRow(@src(), i18n.t(.about_auto_updates), i18n.t(.about_auto_updates_desc), &state.app.auto_check_updates);

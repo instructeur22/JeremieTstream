@@ -39,6 +39,7 @@ var running: std.atomic.Value(bool) = std.atomic.Value(bool).init(false);
 /// `running` flips in start() *before* the thread exists, so it cannot tell a
 /// caller whether a connection would succeed — see isListening().
 var listening: std.atomic.Value(bool) = std.atomic.Value(bool).init(false);
+var last_bind_failed: std.atomic.Value(bool) = std.atomic.Value(bool).init(false);
 pub var port: u16 = 41595;
 
 // ── Bearer-token auth ──
@@ -460,8 +461,15 @@ pub fn lanIp() []const u8 {
 pub fn start() void {
     if (running.load(.acquire)) return;
     loadOrCreateToken();
+    last_bind_failed.store(false, .release);
     running.store(true, .release);
-    server_thread = @import("../core/workers.zig").spawnLegacy(serverLoop, .{}) catch null;
+    server_thread = @import("../core/workers.zig").spawnLegacy(serverLoop, .{}) catch |err| {
+        running.store(false, .release);
+        last_bind_failed.store(true, .release);
+        var ebuf: [160]u8 = undefined;
+        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Web UI thread failed to start ({s})", .{@errorName(err)}) catch "Web UI thread failed to start", true);
+        return;
+    };
 }
 
 /// Loopback-only companion listener, ALWAYS on, serving exactly two routes:
@@ -514,7 +522,11 @@ fn localLoop() void {
     const addr = std.Io.net.IpAddress.parseIp4("127.0.0.1", local_port) catch return;
     // Zig's reuse_address also enables SO_REUSEPORT. Sharing this port lets
     // another instance consume our stopLocal wakeup and strands this accept.
-    var server = addr.listen(io_g.io(), .{}) catch return;
+    var server = addr.listen(io_g.io(), .{}) catch |err| {
+        var ebuf: [160]u8 = undefined;
+        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Local loopback listener failed to bind 127.0.0.1:{d} ({s})", .{ local_port, @errorName(err) }) catch "Local loopback listener failed to bind", true);
+        return;
+    };
     defer server.deinit(io_g.io());
 
     var failures: u32 = 0;
@@ -628,6 +640,7 @@ fn handleLocalRequest(stream: std.Io.net.Stream) void {
 }
 
 pub fn stop() void {
+    last_bind_failed.store(false, .release);
     if (!running.load(.acquire)) return;
     running.store(false, .release);
     // Kick accept() awake by making a local connection.
@@ -652,6 +665,10 @@ pub fn isRunning() bool {
 /// must wait on this rather than on isRunning().
 pub fn isListening() bool {
     return listening.load(.acquire);
+}
+
+pub fn bindFailed() bool {
+    return last_bind_failed.load(.acquire);
 }
 
 /// Which interfaces serverLoop binds. Persisted as `web_bind` (see config.zig);
@@ -715,11 +732,18 @@ fn serverLoop() void {
     // this accept() blocked until the 5s shutdown deadline force-exits. Both
     // bind modes answer on loopback, so probe there first.
     if (portAlreadyServed()) {
-        logs.pushLog("error", "remote", "Web UI port is already in use (another Opal running?) — web UI and API disabled for this instance", true);
+        logs.pushLog("error", "remote", "Web UI port is already in use (another instance running?) — web UI and API disabled for this instance", true);
+        last_bind_failed.store(true, .release);
         running.store(false, .release);
         return;
     }
-    var server = addr.listen(io_g.io(), .{ .reuse_address = true }) catch return;
+    var server = addr.listen(io_g.io(), .{ .reuse_address = true }) catch |err| {
+        var ebuf: [192]u8 = undefined;
+        logs.pushLog("error", "remote", std.fmt.bufPrint(&ebuf, "Web UI failed to bind {s}:{d} ({s}) — choose another port in Settings > Web UI", .{ ip, port, @errorName(err) }) catch "Web UI failed to bind port", true);
+        last_bind_failed.store(true, .release);
+        running.store(false, .release);
+        return;
+    };
     defer server.deinit(io_g.io());
     // Account tables initialize on the background startup worker. Do not
     // misread "database not ready" as "zero users" and mint a setup capability

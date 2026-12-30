@@ -12,6 +12,8 @@ const io_global = @import("../core/io_global.zig");
 const wanted = @import("../services/wanted.zig");
 const pure = @import("../services/wanted_pure.zig");
 const icons = @import("icons");
+const i18n = @import("../core/i18n.zig");
+const brand = @import("../core/brand.zig");
 
 const MAX_ROWS = 24;
 var rows: [MAX_ROWS]wanted.Row = undefined;
@@ -98,7 +100,8 @@ pub fn render() void {
             .padding = .{ .x = 14, .y = 6, .w = 14, .h = 6 },
         });
         defer hint.deinit();
-        if (components.actionButton(@src(), if (@import("media_card.zig").phone()) "Add to Wanted" else "Wanted: have Opal find and download things for you", .secondary, 91000)) expanded = true;
+        var wanted_btn_buf: [160]u8 = undefined;
+        if (components.actionButton(@src(), if (@import("media_card.zig").phone()) i18n.t(.wanted_add_short) else i18n.tf(&wanted_btn_buf, .wanted_prompt_fmt, &.{brand.name}), .secondary, 91000)) expanded = true;
         return;
     }
 

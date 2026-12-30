@@ -2052,11 +2052,8 @@ fn sidebarRow(label: []const u8, glyph: []const u8, active: bool, expanded: bool
         .gravity_y = 0.5,
     }));
     if (expanded) {
-        var upper_buf: [64]u8 = undefined;
-        const shown = if (group_heading and label.len <= upper_buf.len) blk: {
-            for (label, 0..) |c, i| upper_buf[i] = std.ascii.toUpper(c);
-            break :blk upper_buf[0..label.len];
-        } else label;
+        var upper_buf: [96]u8 = undefined;
+        const shown = if (group_heading) @import("../core/text.zig").utf8UpperBuf(&upper_buf, label) else label;
         dvui.labelNoFmt(@src(), shown, .{}, child.override(.{
             .expand = .horizontal,
             .font = if (group_heading) dvui.themeGet().font_body.withSize(theme.font_size.small).withWeight(.bold) else dvui.themeGet().font_body,

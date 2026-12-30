@@ -67,6 +67,35 @@ pub fn setFixedUtf8(dst: []u8, len_out: *usize, src: []const u8) void {
     len_out.* = safeUtf8(dst[0..len_out.*]).len;
 }
 
+/// Convert UTF-8 text to uppercase into `buf` (ASCII + French/Latin letters).
+/// Returns `label` unchanged if `buf` is too small or UTF-8 is invalid.
+pub fn utf8UpperBuf(buf: []u8, label: []const u8) []const u8 {
+    var i: usize = 0;
+    var n: usize = 0;
+    while (i < label.len) {
+        const len = std.unicode.utf8ByteSequenceLength(label[i]) catch return label;
+        if (i + len > label.len) return label;
+        const cp = std.unicode.utf8Decode(label[i .. i + len]) catch return label;
+        var enc: [4]u8 = undefined;
+        const enc_len = std.unicode.utf8Encode(upperCodepoint(cp), &enc) catch return label;
+        if (n + enc_len > buf.len) return label;
+        @memcpy(buf[n .. n + enc_len], enc[0..enc_len]);
+        n += enc_len;
+        i += len;
+    }
+    return buf[0..n];
+}
+
+pub fn upperCodepoint(cp: u21) u21 {
+    if (cp >= 'a' and cp <= 'z') return cp - 32;
+    if ((cp >= 0x00E0 and cp <= 0x00F6) or (cp >= 0x00F8 and cp <= 0x00FE)) return cp - 0x20;
+    return switch (cp) {
+        0x00FF => 0x0178,
+        0x0153 => 0x0152,
+        else => cp,
+    };
+}
+
 test "setFixedBuf tolerates src aliasing dst (no @memcpy alias panic)" {
     var buf: [8]u8 = undefined;
     @memcpy(buf[0..5], "hello");
@@ -115,4 +144,17 @@ test "safeUtf8 passes valid through and trims invalid tail" {
     try std.testing.expectEqualStrings("ab", safeUtf8("ab\xC3"));
     // Lone start byte only.
     try std.testing.expectEqualStrings("", safeUtf8("\xFF"));
+}
+
+test "utf8UpperBuf uppercases ASCII and French accented letters" {
+    var buf: [64]u8 = undefined;
+    try std.testing.expectEqualStrings("GÉRER", utf8UpperBuf(&buf, "Gérer"));
+    try std.testing.expectEqualStrings("ÉCOUTER", utf8UpperBuf(&buf, "Écouter"));
+    try std.testing.expectEqualStrings("CŒUR", utf8UpperBuf(&buf, "cœur"));
+    try std.testing.expectEqualStrings("ÀÉÈÊËÎÏÔÙÛÜÇŸ", utf8UpperBuf(&buf, "àéèêëîïôùûüçÿ"));
+}
+
+test "utf8UpperBuf returns original slice when buffer is too small" {
+    var buf: [4]u8 = undefined;
+    try std.testing.expectEqualStrings("Gérer", utf8UpperBuf(&buf, "Gérer"));
 }

@@ -459,8 +459,16 @@ pub fn renderWebUiTab() void {
     // ── Server ──
     settingRow(i18n.t(.web_server_title), 90, @src());
     {
-        var hint_buf: [96]u8 = undefined;
-        const hint: []const u8 = if (!state.app.web_remote_enabled) i18n.t(.net_off) else blk: {
+        var hint_buf: [128]u8 = undefined;
+        var pstr_buf: [16]u8 = undefined;
+        const pstr = std.fmt.bufPrint(&pstr_buf, "{d}", .{remote.port}) catch "?";
+        const hint: []const u8 = if (!state.app.web_remote_enabled)
+            i18n.t(.net_off)
+        else if (remote.bindFailed())
+            i18n.tf(&hint_buf, .web_bind_failed_fmt, &.{pstr})
+        else if (!remote.isListening())
+            i18n.t(.web_starting)
+        else blk: {
             const ip = remote.lanIp();
             break :blk if (ip.len > 0)
                 (std.fmt.bufPrint(&hint_buf, "http://{s}:{d}", .{ ip, remote.port }) catch i18n.t(.web_on))
@@ -480,7 +488,16 @@ pub fn renderWebUiTab() void {
             }
         }
 
-        if (state.app.web_remote_enabled) {
+        if (state.app.web_remote_enabled and remote.bindFailed()) {
+            var wtl = dvui.textLayout(@src(), .{ .break_lines = true }, .{
+                .expand = .horizontal,
+                .background = false,
+                .color_text = @import("../color_compat.zig").wrap(theme.colors.danger),
+                .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.sm },
+            });
+            wtl.addText(i18n.t(.web_bind_failed_hint), .{ .color_text = @import("../color_compat.zig").wrap(theme.colors.danger) });
+            wtl.deinit();
+        } else if (state.app.web_remote_enabled) {
             var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
                 .expand = .horizontal,
                 .margin = .{ .x = 0, .y = theme.spacing.xs, .w = 0, .h = theme.spacing.sm },
@@ -684,6 +701,7 @@ pub fn renderWebUiTab() void {
             const mode: access.BindMode = if (pick == 0) .lan else .loopback;
             if (mode != remote.bind_mode) {
                 remote.applyBinding(mode, remote.port);
+                if (state.app.web_remote_enabled and !remote.isRunning()) remote.start();
                 state.markConfigDirty();
                 state.showToast(if (mode == .lan) i18n.t(.web_net_lan_toast) else i18n.t(.web_net_local_toast));
             }
@@ -704,6 +722,7 @@ pub fn renderWebUiTab() void {
                 const txt_port = webui_port_buf[0..zLen(&webui_port_buf)];
                 if (access.parsePort(txt_port)) |p| {
                     remote.applyBinding(remote.bind_mode, p);
+                    if (state.app.web_remote_enabled and !remote.isRunning()) remote.start();
                     state.markConfigDirty();
                     var p_buf: [16]u8 = undefined;
                     var t_buf: [96]u8 = undefined;

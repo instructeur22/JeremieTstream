@@ -723,7 +723,7 @@ test "Native embedded browser aligns address controls above tabs and hover leave
                 try std.testing.expectEqual(@as(c_int, if (browser.isStartPage()) 0 else 1), opal_browser_test_visible());
                 if (width >= 400 and index < 13) {
                     try std.testing.expect(opal_browser_test_clip_width() < opal_browser_test_page_width());
-                    try std.testing.expectApproxEqAbs(208 * scale * size.scale, shell.sidebarBoundsForTest().sidebar.w, 1);
+                    try std.testing.expectApproxEqAbs(@import("shell_layout_pure.zig").EXPANDED_WIDTH * scale * size.scale, shell.sidebarBoundsForTest().sidebar.w, 1);
                 }
             }
         }

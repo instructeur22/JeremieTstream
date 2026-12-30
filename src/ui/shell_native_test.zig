@@ -606,7 +606,7 @@ fn draw() !void {
         if (current.sidebar) |expanded| {
             // Clicking a rail item leaves the pointer over it, so hover expansion
             // remains active during the navigation fixture.
-            const expected: f32 = if (expanded or (current.navigate_anime and frames >= 5) or (current.hover_sidebar and frames <= 5) or (current.toggle_sidebar and frames >= 5 and frames <= 6)) 208 else 48;
+            const expected: f32 = if (expanded or (current.navigate_anime and frames >= 5) or (current.hover_sidebar and frames <= 5) or (current.toggle_sidebar and frames >= 5 and frames <= 6)) @import("shell_layout_pure.zig").EXPANDED_WIDTH else @import("shell_layout_pure.zig").RAIL_WIDTH;
             // Shrinking a pinned sidebar needs one DVUI measurement frame;
             // check its settled width on the following frame as well.
             if ((!current.hover_sidebar or frames == 5 or frames == 8) and !(current.toggle_sidebar and frames == 7))

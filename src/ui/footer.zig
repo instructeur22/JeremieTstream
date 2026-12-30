@@ -3464,12 +3464,14 @@ pub fn renderResumePrompt() void {
     // unsigned before {d:0>2} — zero-padded SIGNED ints print a forced "+".
     var ts_buf: [16]u8 = undefined;
     const ts = @import("../services/youtube_pure.zig").formatDuration(@intFromFloat(@max(state.app.resume_prompt_pos_secs, 0)), &ts_buf);
+    var pct_buf: [16]u8 = undefined;
+    const pct_str = std.fmt.bufPrint(&pct_buf, "{d}", .{state.app.resume_prompt_pct}) catch "0";
     const msg = if (state.app.resume_prompt_session)
-        (if (compact_prompt) "Resume playback?" else "Restore your previous session?")
+        (if (compact_prompt) i18n.t(.footer_resume_playback_q) else i18n.t(.footer_restore_session_q))
     else if (ts.len > 0)
-        std.fmt.bufPrint(&msg_buf, "Resume \u{201c}{s}\u{201d} at {s}?", .{ label, ts }) catch label
+        i18n.tf(&msg_buf, .footer_resume_at_fmt, &.{ label, ts })
     else
-        std.fmt.bufPrint(&msg_buf, "Resume \u{201c}{s}\u{201d} \u{b7} {d}%", .{ label, state.app.resume_prompt_pct }) catch label;
+        i18n.tf(&msg_buf, .footer_resume_pct_fmt, &.{ label, pct_str });
     _ = dvui.label(@src(), "{s}", .{msg}, .{
         .max_size_content = dvui.Options.MaxSize.width(if (compact_prompt) @max(60, dvui.windowRect().w - 201) else std.math.floatMax(f32)),
         .color_text = @import("color_compat.zig").wrap(theme.colors.text_primary),
@@ -3478,7 +3480,7 @@ pub fn renderResumePrompt() void {
     });
 
     var action: dvui.WidgetData = undefined;
-    const accepted = dvui.button(@src(), if (state.app.resume_prompt_session) "Restore" else "Resume", .{}, .{
+    const accepted = dvui.button(@src(), if (state.app.resume_prompt_session) i18n.t(.footer_restore_btn) else i18n.t(.footer_resume_btn), .{}, .{
         .data_out = &action,
         .min_size_content = .{ .w = 0, .h = if (@import("../core/platform_pure.zig").mobile) ml_pure.MIN_TOUCH - 12 else 0 },
         .color_fill = @import("color_compat.zig").wrap(theme.colors.accent),
@@ -3516,7 +3518,7 @@ pub fn renderResumePrompt() void {
     // "\u{2715}" (✕) is not in the UI font and rendered as tofu — the
     // dismiss affordance is a lucide x icon button instead.
     const dismissed = if (state.app.resume_prompt_session and !compact_prompt)
-        dvui.button(@src(), "Start Fresh", .{}, .{
+        dvui.button(@src(), i18n.t(.footer_start_fresh_btn), .{}, .{
             .color_fill = @import("color_compat.zig").wrap(theme.transparent),
             .color_fill_hover = @import("color_compat.zig").wrap(theme.colors.bg_hover),
             .color_fill_press = @import("color_compat.zig").wrap(theme.colors.bg_elevated),

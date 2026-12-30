@@ -352,10 +352,12 @@ pub fn titleInitials(title: []const u8, out: []u8) []const u8 {
         const alnum = std.ascii.isAlphanumeric(c) or c >= 0x80;
         if (alnum and at_word_start) {
             if (i + len > title.len or n + len > out.len) break;
-            if (len == 1) {
-                out[n] = std.ascii.toUpper(c);
-            } else @memcpy(out[n..][0..len], title[i..][0..len]);
-            n += len;
+            const up = @import("../core/text.zig").utf8UpperBuf(out[n..], title[i .. i + len]);
+            const wrote = if (up.ptr == out[n..].ptr) up.len else blk: {
+                @memcpy(out[n..][0..len], title[i..][0..len]);
+                break :blk len;
+            };
+            n += wrote;
             words += 1;
             // CJK titles have no spaces: one character is the mark.
             if (len > 1) break;
@@ -503,12 +505,7 @@ pub fn ProgressBar(src: std.builtin.SourceLocation, fraction: f32, label: []cons
 /// Convert an ASCII label to uppercase into a stack-local 96-byte buffer.
 /// Falls back to the original slice when over budget (never allocates).
 fn upperBuf(buf: *[96]u8, label: []const u8) []const u8 {
-    if (label.len > buf.len) return label;
-    var i: usize = 0;
-    while (i < label.len) : (i += 1) {
-        buf[i] = std.ascii.toUpper(label[i]);
-    }
-    return buf[0..label.len];
+    return @import("../core/text.zig").utf8UpperBuf(buf, label);
 }
 
 /// Uppercase tracked-out heading inside a panel.

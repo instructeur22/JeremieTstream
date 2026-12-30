@@ -27,6 +27,7 @@ const gallerydl = @import("gallerydl.zig");
 const gdl_pure = @import("gallerydl_pure.zig");
 const safeUtf8 = @import("../core/text.zig").safeUtf8;
 const safeUtf8Buf = @import("../core/text.zig").safeUtf8Buf;
+const i18n = @import("../core/i18n.zig");
 
 // ══════════════════════════════════════════════════════════
 // MODULE STATE
@@ -474,14 +475,14 @@ fn phoneDownloadBar(chips: []const page_controls.Item, limits: []const i32, labe
 }
 fn renderControlBar() void {
     const chips = [_]page_controls.Item{
-        .{ .id = @backingInt(tp.Filter.all), .label = "All downloads", .icon = icons.tvg.lucide.@"layout-grid" },
-        .{ .id = @backingInt(tp.Filter.downloading), .label = "Downloading", .icon = icons.tvg.lucide.download },
-        .{ .id = @backingInt(tp.Filter.seeding), .label = "Seeding", .icon = icons.tvg.lucide.upload },
-        .{ .id = @backingInt(tp.Filter.on_disk), .label = "On disk", .icon = icons.tvg.lucide.folder },
-        .{ .id = @backingInt(tp.Filter.history), .label = "History", .icon = icons.tvg.lucide.history },
+        .{ .id = @backingInt(tp.Filter.all), .label = i18n.t(.transfers_all), .icon = icons.tvg.lucide.@"layout-grid" },
+        .{ .id = @backingInt(tp.Filter.downloading), .label = i18n.t(.transfers_downloading), .icon = icons.tvg.lucide.download },
+        .{ .id = @backingInt(tp.Filter.seeding), .label = i18n.t(.transfers_seeding), .icon = icons.tvg.lucide.upload },
+        .{ .id = @backingInt(tp.Filter.on_disk), .label = i18n.t(.transfers_on_disk), .icon = icons.tvg.lucide.folder },
+        .{ .id = @backingInt(tp.Filter.history), .label = i18n.t(.transfers_history), .icon = icons.tvg.lucide.history },
     };
     const limits = [_]i32{ 0, 1 * 1024 * 1024, 5 * 1024 * 1024, 20 * 1024 * 1024 };
-    const labels = [_][]const u8{ "Unlimited", "1MB/s", "5MB/s", "20MB/s" };
+    const labels = [_][]const u8{ i18n.t(.transfers_unlimited), i18n.t(.transfers_rate_1), i18n.t(.transfers_rate_5), i18n.t(.transfers_rate_20) };
     if (phoneDownloads()) return phoneDownloadBar(&chips, &limits, &labels);
     var row = page_controls.begin(@src());
     defer row.deinit();
@@ -490,7 +491,7 @@ fn renderControlBar() void {
             if (id != @backingInt(filter)) transfers_scroll.viewport.y = 0;
             filter = @fromBackingInt(@intCast(id));
         }
-        if (components.iconButton(@src(), icons.tvg.lucide.@"clipboard-paste", "Paste download URL", false)) pasteDownload();
+        if (components.iconButton(@src(), icons.tvg.lucide.@"clipboard-paste", i18n.t(.transfers_paste_url), false)) pasteDownload();
     }
     // Flexible spacer — pushes the speed limit to the right edge.
     {
@@ -502,11 +503,13 @@ fn renderControlBar() void {
     {
         const agg = httpdl.engine.activeAndQueued();
         if (agg.active + agg.queued > 0) {
-            var tb: [64]u8 = undefined;
+            var tb: [96]u8 = undefined;
             var rb: [24]u8 = undefined;
-            const txt = @import("opal-fmt").bufPrintZ(&tb, "Down {s} · {d} active · {d} queued", .{
-                httpdl.dp.fmtSpeed(agg.rate, &rb), agg.active, agg.queued,
-            }) catch "";
+            var ab: [16]u8 = undefined;
+            var qb: [16]u8 = undefined;
+            const active_s = std.fmt.bufPrint(&ab, "{d}", .{agg.active}) catch "0";
+            const queued_s = std.fmt.bufPrint(&qb, "{d}", .{agg.queued}) catch "0";
+            const txt = i18n.tf(&tb, .transfers_http_summary_fmt, &.{ httpdl.dp.fmtSpeed(agg.rate, &rb), active_s, queued_s });
             _ = dvui.label(@src(), "{s}", .{txt}, .{
                 .gravity_y = 0.5,
                 .color_text = .{ .color = theme.colors.accent },
@@ -515,13 +518,13 @@ fn renderControlBar() void {
         }
     }
 
-    if (components.iconButton(@src(), icons.tvg.lucide.@"rotate-ccw", "Show removed files", false)) {
+    if (components.iconButton(@src(), icons.tvg.lucide.@"rotate-ccw", i18n.t(.transfers_show_removed), false)) {
         visibility.restoreAll();
         rows_dirty.store(true, .release);
     }
 
     // ── Right: download speed limit. ──
-    _ = dvui.label(@src(), "Limit:", .{}, .{
+    _ = dvui.label(@src(), "{s}", .{i18n.t(.transfers_limit_lbl)}, .{
         .gravity_y = 0.5,
         .color_text = .{ .color = theme.colors.text_secondary },
         .margin = .{ .x = 0, .y = 0, .w = 8, .h = 0 },
@@ -619,11 +622,11 @@ fn renderUnifiedList(render_wanted: *const fn () void) void {
 
     if (shown == 0 and http_shown == 0) {
         const msg: []const u8 = switch (filter) {
-            .all => "Nothing here yet. Downloads, files and history all show up in this list.",
-            .downloading => "No active downloads.",
-            .seeding => "Nothing is seeding.",
-            .on_disk => "Download folder is empty.",
-            .history => "No download history yet.",
+            .all => i18n.t(.transfers_empty_all),
+            .downloading => i18n.t(.transfers_empty_downloading),
+            .seeding => i18n.t(.transfers_empty_seeding),
+            .on_disk => i18n.t(.transfers_empty_on_disk),
+            .history => i18n.t(.transfers_empty_history),
         };
         _ = dvui.label(@src(), "{s}", .{msg}, .{
             .color_text = .{ .color = theme.colors.text_secondary },

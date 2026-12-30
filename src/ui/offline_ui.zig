@@ -11,6 +11,8 @@ const offline = @import("../services/offline.zig");
 const pure = offline.pure;
 const dp = @import("../services/download_pure.zig");
 const wrap = @import("color_compat.zig").wrap;
+const i18n = @import("../core/i18n.zig");
+const brand = @import("../core/brand.zig");
 
 const phone = @import("media_card.zig").phone;
 var expanded = false;
@@ -29,7 +31,8 @@ pub fn render() void {
             .padding = .{ .x = 14, .y = 6, .w = 14, .h = 6 },
         });
         defer hint.deinit();
-        if (components.actionButton(@src(), if (phone()) "Save for offline" else "Offline: save files from your Opal server to this device", .secondary, 92000)) {
+        var offline_btn_buf: [160]u8 = undefined;
+        if (components.actionButton(@src(), if (phone()) i18n.t(.offline_save_short) else i18n.tf(&offline_btn_buf, .offline_save_prompt_fmt, &.{brand.name}), .secondary, 92000)) {
             expanded = true;
             if (offline.hasServer()) offline.browse("");
         }
@@ -79,7 +82,8 @@ fn title(label: []const u8, id: usize) void {
 
 fn renderBrowser() void {
     if (!offline.hasServer()) {
-        text("{s}", .{if (phone()) "Pair a server in Device sync" else "Pair your Opal server under Settings > Web UI > Device sync to browse its files."}, theme.colors.text_tertiary, 92010);
+        var offline_hint_buf: [192]u8 = undefined;
+        text("{s}", .{if (phone()) i18n.t(.offline_pair_short) else i18n.tf(&offline_hint_buf, .offline_pair_hint_fmt, &.{brand.name})}, theme.colors.text_tertiary, 92010);
         return;
     }
     offline.listingSnapshot(&listing);
