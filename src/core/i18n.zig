@@ -148,7 +148,7 @@ pub fn writeJson(w: *std.Io.Writer, want: []const u8) !void {
         try std.json.Stringify.value(.{ .tag = l.tag, .name = l.name }, .{}, w);
     }
     try w.writeAll("],\"strings\":{");
-    inline for (@typeInfo(Key).@"enum".field_names, 0..) |name, i| {
+    for (@typeInfo(Key).@"enum".field_names, 0..) |name, i| {
         if (i > 0) try w.writeByte(',');
         try std.json.Stringify.value(name, .{}, w);
         try w.writeByte(':');

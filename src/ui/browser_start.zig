@@ -5,6 +5,7 @@ const icons = @import("icons").tvg.lucide;
 const c = @import("components.zig");
 const theme = @import("theme.zig");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 const browser = @import("../services/browser.zig");
 const privacy = @import("../services/browser_privacy.zig");
 var query: [2048]u8 = @splat(0);
@@ -18,9 +19,9 @@ pub var recent_bounds_for_test: [8]dvui.Rect.Physical = @splat(.{});
 
 pub fn recents(rows: []const state.BrowserLink) void {
     if (@import("media_card.zig").phone() and rows.len == 0) return;
-    heading(@src(), "Recents", icons.history);
+    heading(@src(), i18n.t(.bws_recents), icons.history);
     if (rows.len == 0) {
-        c.bodyText(@src(), if (state.app.incognito_mode) "Recents stay hidden in private browsing." else "Your recently visited pages will appear here.", theme.colors.text_tertiary);
+        c.bodyText(@src(), if (state.app.incognito_mode) i18n.t(.bws_recents_private) else i18n.t(.bws_recents_empty), theme.colors.text_tertiary);
         return;
     }
     var scroll = dvui.scrollArea(@src(), .{ .horizontal = .auto, .vertical = .none }, .{ .expand = .horizontal, .background = false, .min_size_content = .{ .h = 124 }, .max_size_content = .{ .w = std.math.floatMax(f32), .h = 124 } });
@@ -57,7 +58,7 @@ pub fn recents(rows: []const state.BrowserLink) void {
         const caption_font = dvui.themeGet().font_body.withSize(theme.font_size.small);
         var short_title: [512]u8 = undefined;
         dvui.labelNoFmt(@src(), c.elideMiddle(title, caption_font, 70, &short_title), .{}, .{ .expand = .horizontal, .max_size_content = dvui.Options.MaxSize.width(70), .gravity_y = 0.5, .color_text = .{ .color = theme.colors.text_primary }, .font = caption_font });
-        const new_tab = c.iconButton(@src(), icons.@"arrow-up-right", "Open in new tab", false);
+        const new_tab = c.iconButton(@src(), icons.@"arrow-up-right", i18n.t(.bws_open_new_tab), false);
         caption.deinit();
         card.deinit();
         button.processEvents();
@@ -103,7 +104,7 @@ fn links(title: []const u8, icon: []const u8, rows: []const state.BrowserLink, e
         var label_buf: [256]u8 = undefined;
         const label = @import("../core/text.zig").safeUtf8Buf(raw_label, &label_buf);
         if (dvui.button(@src(), label, .{}, .{ .id_extra = i, .expand = .horizontal, .max_size_content = dvui.Options.MaxSize.width(@max(48, box.data().contentRect().w - 48)), .color_fill = .{ .color = theme.colors.bg_elevated }, .color_fill_hover = .{ .color = theme.colors.bg_hover }, .color_text = .{ .color = theme.colors.text_primary }, .padding = dvui.Rect.all(8), .corners = theme.dims.rad_sm })) browser.navigate(url);
-        if (c.iconButton(@src(), icons.@"arrow-up-right", "Open in new tab", false)) browser.newTab(url);
+        if (c.iconButton(@src(), icons.@"arrow-up-right", i18n.t(.bws_open_new_tab), false)) browser.newTab(url);
         row.deinit();
     }
 }
@@ -116,16 +117,16 @@ pub fn render() void {
     var page = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal, .padding = dvui.Rect.all(if (available < 600) 14 else 28) });
     defer page.deinit();
     var top = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .h = 16 } });
-    heading(@src(), if (state.app.incognito_mode) "Private browsing" else if (phone) "Web" else "Your next stop", if (state.app.incognito_mode) icons.@"eye-off" else icons.compass);
-    if (if (phone) c.iconButtonTouch(@src(), icons.@"shield-check", "Privacy and extensions", 44, 20) else c.iconButton(@src(), icons.@"shield-check", "Privacy and extensions", false)) @import("browser_privacy.zig").openSection(1);
+    heading(@src(), if (state.app.incognito_mode) i18n.t(.bws_private_title) else if (phone) i18n.t(.bws_web_title) else i18n.t(.bws_next_stop), if (state.app.incognito_mode) icons.@"eye-off" else icons.compass);
+    if (if (phone) c.iconButtonTouch(@src(), icons.@"shield-check", i18n.t(.bws_privacy_ext), 44, 20) else c.iconButton(@src(), icons.@"shield-check", i18n.t(.bws_privacy_ext), false)) @import("browser_privacy.zig").openSection(1);
     top.deinit();
     var search = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .background = true, .color_fill = .{ .color = theme.colors.bg_elevated }, .border = dvui.Rect.all(1), .color_border = .{ .color = theme.colors.border_subtle }, .corners = theme.dims.rad_sm, .padding = dvui.Rect.all(10), .margin = .{ .h = 18 } });
     glyph(@src(), icons.search);
-    var entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &query }, .placeholder = if (phone) "Search or enter URL" else "Search the web or enter an address" }, .{ .expand = .horizontal, .color_fill = .{ .color = theme.colors.bg_elevated }, .color_text = .{ .color = theme.colors.text_primary }, .color_border = .{ .color = theme.colors.border_subtle }, .padding = dvui.Rect.all(4) });
+    var entry = dvui.textEntry(@src(), .{ .text = .{ .buffer = &query }, .placeholder = if (phone) i18n.t(.bws_search_short) else i18n.t(.bws_search_long) }, .{ .expand = .horizontal, .color_fill = .{ .color = theme.colors.bg_elevated }, .color_text = .{ .color = theme.colors.text_primary }, .color_border = .{ .color = theme.colors.border_subtle }, .padding = dvui.Rect.all(4) });
     const submit = entry.enter_pressed;
     if (@import("builtin").is_test) search_bounds_for_test = entry.data().borderRectScale().r;
     entry.deinit();
-    const go = if (phone) c.iconButtonTouch(@src(), icons.@"arrow-right", "Go", 44, 18) else c.iconButton(@src(), icons.@"arrow-right", "Go", false);
+    const go = if (phone) c.iconButtonTouch(@src(), icons.@"arrow-right", i18n.t(.bws_go), 44, 18) else c.iconButton(@src(), icons.@"arrow-right", i18n.t(.bws_go), false);
     search.deinit();
     if (submit or go) {
         var resolved: [2048]u8 = undefined;
@@ -140,24 +141,24 @@ pub fn render() void {
     var routes = dvui.box(@src(), .{ .dir = if (available < 640) .vertical else .horizontal }, .{ .expand = .horizontal, .background = true, .color_fill = .{ .color = theme.colors.bg_surface }, .corners = theme.dims.rad_sm, .padding = dvui.Rect.all(12) });
     glyph(@src(), icons.route);
     c.bodyText(@src(), switch (privacy.prefs.proxy_mode) {
-        .system => "System connection",
-        .tor => if (privacy.api.opal_security_tor_status() == 2) "Connected through Tor" else "Tor: traffic blocked until connected",
-        .pool => if (privacy.api.opal_security_pool_count() > 0) "Verified proxy pool" else "Proxy pool: no verified exits",
-        else => "Proxy connection",
+        .system => i18n.t(.bws_conn_system),
+        .tor => if (privacy.api.opal_security_tor_status() == 2) i18n.t(.bws_conn_tor_on) else i18n.t(.bws_conn_tor_wait),
+        .pool => if (privacy.api.opal_security_pool_count() > 0) i18n.t(.bws_conn_pool_on) else i18n.t(.bws_conn_pool_empty),
+        else => i18n.t(.bws_conn_proxy),
     }, theme.colors.text_secondary);
-    if (c.actionButton(@src(), "Connection", .secondary, 72100)) @import("browser_privacy.zig").openSection(2);
-    if (c.iconButton(@src(), icons.@"eye-off", if (state.app.incognito_mode) "Leave private browsing (closes browser tabs)" else "Enter private browsing (closes browser tabs)", state.app.incognito_mode)) {
+    if (c.actionButton(@src(), i18n.t(.bws_connection_btn), .secondary, 72100)) @import("browser_privacy.zig").openSection(2);
+    if (c.iconButton(@src(), icons.@"eye-off", if (state.app.incognito_mode) i18n.t(.bws_leave_private) else i18n.t(.bws_enter_private), state.app.incognito_mode)) {
         state.app.incognito_mode = !state.app.incognito_mode;
         @memset(&query, 0);
         browser.newTab("");
     }
     routes.deinit();
-    if (state.app.incognito_mode) c.bodyText(@src(), "Pages visited here are not added to history. Downloads and bookmarks you save remain.", theme.colors.text_secondary);
+    if (state.app.incognito_mode) c.bodyText(@src(), i18n.t(.bws_private_note), theme.colors.text_secondary);
     var lists = dvui.box(@src(), .{ .dir = .vertical }, .{ .expand = .horizontal });
-    links("Bookmarks", icons.bookmark, browser.bookmarksForStart(), "Use the bookmark button on a page to save it here.", 72101);
+    links(i18n.t(.bws_bookmarks), icons.bookmark, browser.bookmarksForStart(), i18n.t(.bws_bookmarks_empty), 72101);
     lists.deinit();
     if (phone) {
-        if (dvui.button(@src(), if (show_measurements) "Hide session activity" else "Session activity", .{}, .{
+        if (dvui.button(@src(), if (show_measurements) i18n.t(.bws_hide_activity) else i18n.t(.bws_show_activity), .{}, .{
             .expand = .horizontal,
             .min_size_content = .{ .h = 44 },
             .corners = theme.dims.rad_md,
@@ -171,7 +172,7 @@ pub fn render() void {
 fn measurements(available: f32) void {
     const stats = privacy.stats();
     const columns: usize = if (available >= 1000) 4 else if (available >= 520) 2 else 1;
-    const labels = [_][]const u8{ "Reported data", "Ads blocked", "Trackers blocked", "Tracking cookies removed" };
+    const labels = [_][]const u8{ i18n.t(.bws_reported_data), i18n.t(.bws_ads_blocked), i18n.t(.bws_trackers_blocked), i18n.t(.bws_cookies_removed) };
     const values = [_]u64{ stats.bytes, stats.ads, stats.trackers, stats.cookies };
     const glyphs = [_][]const u8{ icons.activity, icons.@"shield-check", icons.@"scan-eye", icons.cookie };
     var index: usize = 0;
@@ -182,7 +183,7 @@ fn measurements(available: f32) void {
         row.deinit();
     }
     var detail = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal, .margin = .{ .y = 6, .h = 10 } });
-    c.bodyText(@src(), "Observed this session. Some sites hide transfer sizes; extension blocks are not included.", theme.colors.text_tertiary);
-    if (c.iconButton(@src(), icons.@"rotate-ccw", "Reset session measurements", false)) privacy.resetStats();
+    c.bodyText(@src(), i18n.t(.bws_session_note), theme.colors.text_tertiary);
+    if (c.iconButton(@src(), icons.@"rotate-ccw", i18n.t(.bws_reset_stats), false)) privacy.resetStats();
     detail.deinit();
 }

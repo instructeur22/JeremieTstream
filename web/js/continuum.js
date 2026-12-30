@@ -4,7 +4,7 @@ let continuumGeneration = 0;
 let continuumProgressAt = 0;
 function continuumEndpoint(session, action) {
   const path = session.url.slice(0, session.url.lastIndexOf('/') + 1);
-  if (!/^\/api\/stream\/[a-f0-9]+\/[a-zA-Z0-9._-]+\/$/.test(path)) throw new Error('Invalid stream response');
+  if (!/^\/api\/stream\/[a-f0-9]+\/[a-zA-Z0-9._-]+\/$/.test(path)) throw new Error(typeof tr === 'function' ? tr('web_cont_invalid', 'Invalid stream response') : 'Invalid stream response');
   return path + action;
 }
 async function stopContinuum() {
@@ -17,7 +17,7 @@ async function startBrowserSession(createSession) {
   const generation = continuumGeneration;
   await stopping;
   if (generation !== continuumGeneration) return;
-  $('continuum-status').textContent = 'Preparing playback…';
+  $('continuum-status').textContent = typeof tr === 'function' ? tr('web_cont_preparing', 'Preparing playback…') : 'Preparing playback…';
   try {
     const session = await createSession();
     continuumEndpoint(session, 'stop');
@@ -29,7 +29,7 @@ async function startBrowserSession(createSession) {
     video.addEventListener('loadedmetadata', () => {
       if (continuumSession === session) video.currentTime = Math.max(0, session.start - session.offset);
     }, {once:true});
-    $('continuum-status').textContent = 'Playing here. Close the player to end the stream.';
+    $('continuum-status').textContent = typeof tr === 'function' ? tr('web_cont_playing_here', 'Playing here. Close the player to end the stream.') : 'Playing here. Close the player to end the stream.';
   } catch (error) { $('continuum-status').textContent = error.message; }
 }
 function playContinuum() {
@@ -44,11 +44,11 @@ $('video').addEventListener('timeupdate', () => {
   networkFetch(BASE + continuumEndpoint(session, 'progress'), {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({pos:video.currentTime + session.offset, dur:session.duration || video.duration})}).catch(()=>{});
 });
 async function handoffContinuum(action) {
-  $('continuum-status').textContent = 'Connecting…';
+  $('continuum-status').textContent = typeof tr === 'function' ? tr('web_cont_connecting', 'Connecting…') : 'Connecting…';
   try {
     await apiFormMutation('/handoff/' + action, {peer:$('continuum-peer').value.trim(), token:$('continuum-token').value});
     $('continuum-token').value = '';
-    $('continuum-status').textContent = action === 'send' ? 'Playback sent to the other Opal.' : 'Playback brought to this Opal.';
+    $('continuum-status').textContent = action === 'send' ? (typeof tr === 'function' ? tr('web_cont_sent', 'Playback sent to the other JeremieTstream.') : 'Playback sent to the other JeremieTstream.') : (typeof tr === 'function' ? tr('web_cont_brought', 'Playback brought to this JeremieTstream.') : 'Playback brought to this JeremieTstream.');
   } catch (error) { $('continuum-status').textContent = error.message; }
 }
 $('continuum-send').onclick = () => handoffContinuum('send');

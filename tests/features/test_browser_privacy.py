@@ -50,7 +50,7 @@ def test_start_page_and_connections():
     assert 'native.presented = false' in browser and 'render(.start)' in browser
     assert 'state.app.incognito_mode) return &.{}' in browser
     assert 'ORDER BY last_visit DESC' in browser
-    assert all(s in page for s in ('Bookmarks', 'Recents', 'Tracking cookies removed', 'privacy.stats()', 'openSection(2)'))
+    assert all(s in page for s in ('.bws_bookmarks', '.bws_recents', '.bws_cookies_removed', 'privacy.stats()', 'openSection(2)'))
     assert 'nw_proxy_config_set_failover_allowed(proxy, false)' in native
     assert 'config.proxyConfigurations = @[make_proxy' in native
     assert '21600' in native and 'tor_task.running' in native

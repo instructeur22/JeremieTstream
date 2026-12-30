@@ -126,23 +126,27 @@ pub fn renderLiveTvTab() void {
             if (std.mem.eql(u8, s.id, "paratv-fr")) components.statusPill("FR", .info);
             title_line.deinit();
 
-            var cbuf: [40]u8 = undefined;
-            const chan_txt: []const u8 = if (installed)
-                (std.fmt.bufPrint(&cbuf, "{d} channels", .{iptv.sourceChannelCount(s.id)}) catch "")
-            else if (s.approx > 0)
-                (std.fmt.bufPrint(&cbuf, "~{d} channels", .{s.approx}) catch "")
-            else
-                "";
+            var nbuf: [20]u8 = undefined;
+            var cbuf: [48]u8 = undefined;
+            const chan_txt: []const u8 = if (installed) blk: {
+                const n = std.fmt.bufPrint(&nbuf, "{d}", .{iptv.sourceChannelCount(s.id)}) catch break :blk "";
+                break :blk i18n.tf(&cbuf, .livetv_ch_count_fmt, &.{n});
+            } else if (s.approx > 0) blk: {
+                const n = std.fmt.bufPrint(&nbuf, "{d}", .{s.approx}) catch break :blk "";
+                break :blk i18n.tf(&cbuf, .livetv_ch_approx_fmt, &.{n});
+            } else "";
 
+            const region = localizedRegion(s.region);
+            const note = localizedSourceNote(s.id, s.note);
             var mbuf: [256]u8 = undefined;
             const meta: []const u8 = blk: {
-                if (s.note.len > 0 and chan_txt.len > 0)
-                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s} · {s}", .{ s.region, s.note, chan_txt }) catch s.region;
-                if (s.note.len > 0)
-                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s}", .{ s.region, s.note }) catch s.region;
+                if (note.len > 0 and chan_txt.len > 0)
+                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s} · {s}", .{ region, note, chan_txt }) catch region;
+                if (note.len > 0)
+                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s}", .{ region, note }) catch region;
                 if (chan_txt.len > 0)
-                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s}", .{ s.region, chan_txt }) catch s.region;
-                break :blk s.region;
+                    break :blk std.fmt.bufPrint(&mbuf, "{s} · {s}", .{ region, chan_txt }) catch region;
+                break :blk region;
             };
             _ = dvui.label(@src(), "{s}", .{meta}, .{
                 .id_extra = id_base + 3,
@@ -307,6 +311,42 @@ pub fn renderLiveTvTab() void {
             livetv_migrate_legacy = false;
         }
     }
+}
+
+fn localizedRegion(region: []const u8) []const u8 {
+    if (std.mem.eql(u8, region, "Global")) return i18n.t(.livetv_reg_global);
+    if (std.mem.eql(u8, region, "Spain/Portugal")) return i18n.t(.livetv_reg_spain_pt);
+    if (std.mem.eql(u8, region, "USA")) return i18n.t(.livetv_reg_usa);
+    if (std.mem.eql(u8, region, "North America")) return i18n.t(.livetv_reg_na);
+    if (std.mem.eql(u8, region, "Italy")) return i18n.t(.livetv_reg_italy);
+    if (std.mem.eql(u8, region, "Germany")) return i18n.t(.livetv_reg_germany);
+    if (std.mem.eql(u8, region, "New Zealand")) return i18n.t(.livetv_reg_nz);
+    if (std.mem.eql(u8, region, "Australia")) return i18n.t(.livetv_reg_australia);
+    return region;
+}
+
+fn localizedSourceNote(id: []const u8, fallback: []const u8) []const u8 {
+    if (std.mem.eql(u8, id, "iptv-org-index")) return i18n.t(.livetv_note_iptv_org_index);
+    if (std.mem.eql(u8, id, "free-tv")) return i18n.t(.livetv_note_free_tv);
+    if (std.mem.eql(u8, id, "m3upt")) return i18n.t(.livetv_note_m3upt);
+    if (std.mem.eql(u8, id, "iptv-italia")) return i18n.t(.livetv_note_iptv_italia);
+    if (std.mem.eql(u8, id, "youtube-live")) return i18n.t(.livetv_note_youtube_live);
+    if (std.mem.eql(u8, id, "tdtchannels")) return i18n.t(.livetv_note_tdtchannels);
+    if (std.mem.eql(u8, id, "pluto-tv")) return i18n.t(.livetv_note_pluto_tv);
+    if (std.mem.eql(u8, id, "samsung-tvplus")) return i18n.t(.livetv_note_samsung_tvplus);
+    if (std.mem.eql(u8, id, "plex-tv")) return i18n.t(.livetv_note_plex_tv);
+    if (std.mem.eql(u8, id, "roku-tv")) return i18n.t(.livetv_note_roku_tv);
+    if (std.mem.eql(u8, id, "tubi-tv")) return i18n.t(.livetv_note_tubi_tv);
+    if (std.mem.eql(u8, id, "xumo-tv")) return i18n.t(.livetv_note_xumo_tv);
+    if (std.mem.eql(u8, id, "localnow-tv")) return i18n.t(.livetv_note_localnow_tv);
+    if (std.mem.eql(u8, id, "lg-channels")) return i18n.t(.livetv_note_lg_channels);
+    if (std.mem.eql(u8, id, "vizio-tv")) return i18n.t(.livetv_note_vizio_tv);
+    if (std.mem.eql(u8, id, "tcl-tv")) return i18n.t(.livetv_note_tcl_tv);
+    if (std.mem.eql(u8, id, "kodinerds-de")) return i18n.t(.livetv_note_kodinerds_de);
+    if (std.mem.eql(u8, id, "paratv-fr")) return i18n.t(.livetv_note_paratv_fr);
+    if (std.mem.eql(u8, id, "freeview-nz")) return i18n.t(.livetv_note_freeview_nz);
+    if (std.mem.eql(u8, id, "freeview-au")) return i18n.t(.livetv_note_freeview_au);
+    return fallback;
 }
 
 pub const shortcuts = [_][2][]const u8{

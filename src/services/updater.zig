@@ -134,9 +134,9 @@ fn checkWorker(manual: bool) void {
     var options = release_opts;
     options.headers = release_opts.headers ++ &[_]fetch.Header{
         .{ .name = "Accept", .value = "application/vnd.github+json" },
-        .{ .name = "User-Agent", .value = "Opal-Updater" },
+        .{ .name = "User-Agent", .value = "JeremieTstream-Updater" },
     };
-    const payload = fetch.fetch("https://api.github.com/repos/OpalPlayer/OpalPlayer/releases/latest", body, options) orelse {
+    const payload = fetch.fetch("https://api.github.com/repos/" ++ pure.repo ++ "/releases/latest", body, options) orelse {
         fail("Could not check for updates. Try again when connected.", manual);
         return;
     };
@@ -313,7 +313,7 @@ pub fn restartRequested() bool {
 pub fn openRelease() void {
     const value = snapshot();
     var url: [256]u8 = undefined;
-    const link = std.fmt.bufPrint(&url, "https://github.com/OpalPlayer/OpalPlayer/releases/tag/v{s}", .{value.latestTag()}) catch return;
+    const link = std.fmt.bufPrint(&url, "https://github.com/{s}/releases/tag/v{s}", .{ pure.repo, value.latestTag() }) catch return;
     const c = @import("../core/c.zig");
     var z: [257:0]u8 = @splat(0);
     @memcpy(z[0..link.len], link);

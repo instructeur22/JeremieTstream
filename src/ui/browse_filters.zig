@@ -5,6 +5,7 @@ const dvui = @import("dvui");
 const theme = @import("theme.zig");
 const components = @import("components.zig");
 const icons = @import("icons");
+const i18n = @import("../core/i18n.zig");
 pub const cards = @import("media_card.zig");
 
 /// A menu trigger with a drawn chevron (the UI font has no arrow glyphs).
@@ -15,7 +16,7 @@ pub fn dropdownTrigger(src: std.builtin.SourceLocation, label: []const u8, opts:
     defer row.deinit();
     const child = trigger.data().options.strip().override(trigger.style());
     dvui.labelNoFmt(@src(), label, .{}, child.override(.{ .gravity_y = 0.5 }));
-    dvui.icon(@src(), "Open menu", icons.tvg.lucide.@"chevron-down", .{}, child.override(.{
+    dvui.icon(@src(), i18n.t(.bf_open_menu), icons.tvg.lucide.@"chevron-down", .{}, child.override(.{
         .min_size_content = .{ .w = 12, .h = 12 },
         .max_size_content = .{ .w = 12, .h = 12 },
         .gravity_y = 0.5,
@@ -173,8 +174,8 @@ pub fn divider(src: std.builtin.SourceLocation, id: usize) void {
 
 pub fn zoom(src: std.builtin.SourceLocation, current: f32, min: f32, max: f32) f32 {
     const action = renderMenu(src, .{ .items = &.{
-        .{ .id = 99001, .label = "Smaller cards", .icon = icons.tvg.lucide.minus, .enabled = current > min },
-        .{ .id = 99002, .label = "Larger cards", .icon = icons.tvg.lucide.plus, .enabled = current < max },
+        .{ .id = 99001, .label = i18n.t(.bf_smaller_cards), .icon = icons.tvg.lucide.minus, .enabled = current > min },
+        .{ .id = 99002, .label = i18n.t(.bf_larger_cards), .icon = icons.tvg.lucide.plus, .enabled = current < max },
     } }, true) orelse return current;
     return std.math.clamp(current + @as(f32, if (action == 99001) -40 else 40), min, max);
 }

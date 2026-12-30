@@ -1414,10 +1414,15 @@ static HRESULT on_devtools(Handler *h, void *a, void *b) {
 }
 void opal_browser_test_focus(void) {
     if (!view || !view->controller) return;
-    /* Keep the fixture HWND non-hidden (without stealing desktop focus) and
-     * enable CDP focus emulation so WebView2 on Windows Server runners does
-     * not drop Input.dispatchKeyEvent text insertion. */
-    if (sdl_hwnd && IsWindow(sdl_hwnd)) ShowWindow(sdl_hwnd, SW_SHOWNOACTIVATE);
+    /* Keep the fixture HWND non-hidden locally without stealing desktop focus;
+     * on unattended CI runners raise/activate it like Linux and macOS so
+     * WebView2 (Edg/131) routes CDP Input.dispatchKeyEvent to the renderer. */
+    if (getenv("CI") && native_window) {
+        SDL_ShowWindow(native_window);
+        SDL_RaiseWindow(native_window);
+    } else if (sdl_hwnd && IsWindow(sdl_hwnd)) {
+        ShowWindow(sdl_hwnd, SW_SHOWNOACTIVATE);
+    }
     if (view->web) {
         Handler *h = handler(&IID_ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, on_devtools, 0, NULL, NULL);
         if (h) {
@@ -1428,6 +1433,10 @@ void opal_browser_test_focus(void) {
     }
     ICoreWebView2Controller_MoveFocus(view->controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
     page_focused = 1;
+    if (getenv("CI")) {
+        static volatile LONG never;
+        pump_until(&never, 50);
+    }
 }
 static void devtools_key(const char *type, const char *text, int repeat) {
     if (!view || !view->web) return;

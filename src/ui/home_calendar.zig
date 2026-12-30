@@ -313,7 +313,8 @@ fn dayChips(snap: cal.Snapshot, list: []const cal.Item, selected: usize) void {
         chip.drawBackground();
 
         var top = dvui.box(@src(), .{ .dir = .horizontal }, .{ .gravity_x = 0.5 });
-        const top_label = if (phone) pure.weekdayLabel(day) else if (tight) (if (day == snap.today) i18n.t(.cal_today) else pure.weekdayLabel(day)) else pure.relativeLabel(day, snap.today);
+        const wd = localizedWeekday(day);
+        const top_label = if (phone) wd else if (tight) (if (day == snap.today) i18n.t(.cal_today) else wd) else localizedRelativeDay(day, snap.today);
         _ = dvui.label(@src(), "{s}", .{top_label}, .{
             .color_text = wrap(if (active and ios_phone) theme.colors.text_on_accent else if (active) theme.colors.accent else if (past) theme.colors.text_tertiary else theme.colors.text_secondary),
             .font = fontSized(if (phone) 12 else theme.font_size.body, true),
@@ -335,12 +336,15 @@ fn dayChips(snap: cal.Snapshot, list: []const cal.Item, selected: usize) void {
         }
         top.deinit();
 
-        var md_buf: [16]u8 = undefined;
-        var sub_buf: [40]u8 = undefined;
+        var md_buf: [24]u8 = undefined;
+        var d_buf: [8]u8 = undefined;
+        var sub_buf: [48]u8 = undefined;
+        const civil = pure.civilFromDays(day);
+        const d_txt = std.fmt.bufPrint(&d_buf, "{d}", .{civil.d}) catch "";
         const md = if (tight)
-            (std.fmt.bufPrint(&md_buf, "{d}", .{pure.civilFromDays(day).d}) catch "")
+            d_txt
         else
-            pure.monthDay(day, &md_buf);
+            i18n.tf(&md_buf, .cal_month_day_fmt, &.{ localizedMonth(civil.m), d_txt });
         const sub = if (counts[i] > 0 and !tight)
             std.fmt.bufPrint(&sub_buf, "{s} · {d}", .{ md, counts[i] }) catch md
         else
@@ -352,6 +356,44 @@ fn dayChips(snap: cal.Snapshot, list: []const cal.Item, selected: usize) void {
             .gravity_x = 0.5,
         });
     }
+}
+
+fn localizedWeekday(day: i64) []const u8 {
+    return switch (pure.weekdayMon0(day)) {
+        0 => i18n.t(.cal_wd_mon),
+        1 => i18n.t(.cal_wd_tue),
+        2 => i18n.t(.cal_wd_wed),
+        3 => i18n.t(.cal_wd_thu),
+        4 => i18n.t(.cal_wd_fri),
+        5 => i18n.t(.cal_wd_sat),
+        else => i18n.t(.cal_wd_sun),
+    };
+}
+
+fn localizedRelativeDay(day: i64, today: i64) []const u8 {
+    return switch (day - today) {
+        -1 => i18n.t(.cal_yesterday),
+        0 => i18n.t(.cal_today),
+        1 => i18n.t(.cal_tomorrow),
+        else => localizedWeekday(day),
+    };
+}
+
+fn localizedMonth(month: u8) []const u8 {
+    return switch (month) {
+        1 => i18n.t(.cal_mon_jan),
+        2 => i18n.t(.cal_mon_feb),
+        3 => i18n.t(.cal_mon_mar),
+        4 => i18n.t(.cal_mon_apr),
+        5 => i18n.t(.cal_mon_may),
+        6 => i18n.t(.cal_mon_jun),
+        7 => i18n.t(.cal_mon_jul),
+        8 => i18n.t(.cal_mon_aug),
+        9 => i18n.t(.cal_mon_sep),
+        10 => i18n.t(.cal_mon_oct),
+        11 => i18n.t(.cal_mon_nov),
+        else => i18n.t(.cal_mon_dec),
+    };
 }
 
 fn columns(width: f32) usize {

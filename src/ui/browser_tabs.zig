@@ -5,6 +5,7 @@ const icons = @import("icons");
 const theme = @import("theme.zig");
 const browser = @import("../services/browser.zig");
 const state = @import("../core/state.zig");
+const i18n = @import("../core/i18n.zig");
 pub const height: f32 = 32;
 pub var tab_bounds_for_test: [browser.tab_model.max_tabs]dvui.Rect.Physical = @splat(.{});
 pub var close_bounds_for_test: [browser.tab_model.max_tabs]dvui.Rect.Physical = @splat(.{});
@@ -94,15 +95,15 @@ pub fn render() void {
         }
         if (@import("builtin").is_test) tab_bounds_for_test[index] = button.data().borderRectScale().r;
         var contents = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .both });
-        if (tab.loading) dvui.spinner(@src(), .{ .min_size_content = .{ .w = 12, .h = 12 }, .gravity_y = 0.5, .color_text = .{ .color = theme.colors.accent } }) else dvui.icon(@src(), "Page", icons.tvg.lucide.globe, .{}, .{ .min_size_content = .{ .w = 12, .h = 12 }, .gravity_y = 0.5, .color_text = .{ .color = theme.colors.text_tertiary } });
+        if (tab.loading) dvui.spinner(@src(), .{ .min_size_content = .{ .w = 12, .h = 12 }, .gravity_y = 0.5, .color_text = .{ .color = theme.colors.accent } }) else dvui.icon(@src(), i18n.t(.brw_page), icons.tvg.lucide.globe, .{}, .{ .min_size_content = .{ .w = 12, .h = 12 }, .gravity_y = 0.5, .color_text = .{ .color = theme.colors.text_tertiary } });
         var title_data: dvui.WidgetData = undefined;
         if (!tab.pinned) {
-            _ = dvui.label(@src(), "{s}", .{if (tab.title.len > 0) tab.title.text() else "New tab"}, .{ .data_out = &title_data, .expand = .horizontal, .gravity_y = 0.5, .padding = dvui.Rect.all(0), .margin = .{ .x = 6 }, .color_text = .{ .color = if (active) theme.colors.text_primary else theme.colors.text_secondary } });
+            _ = dvui.label(@src(), "{s}", .{if (tab.title.len > 0) tab.title.text() else i18n.t(.brw_new_tab)}, .{ .data_out = &title_data, .expand = .horizontal, .gravity_y = 0.5, .padding = dvui.Rect.all(0), .margin = .{ .x = 6 }, .color_text = .{ .color = if (active) theme.colors.text_primary else theme.colors.text_secondary } });
             if (@import("builtin").is_test) title_bounds_for_test[index] = title_data.borderRectScale().r;
-        } else @import("components.zig").tip(@src(), button.data().*, if (tab.title.len > 0) tab.title.text() else "Pinned tab");
-        if (@import("components.zig").iconButton(@src(), if (tab.pinned) icons.tvg.lucide.@"pin-off" else icons.tvg.lucide.pin, if (tab.pinned) "Unpin tab" else "Pin tab", tab.pinned)) pin = tab.id;
+        } else @import("components.zig").tip(@src(), button.data().*, if (tab.title.len > 0) tab.title.text() else i18n.t(.brw_pinned_tab));
+        if (@import("components.zig").iconButton(@src(), if (tab.pinned) icons.tvg.lucide.@"pin-off" else icons.tvg.lucide.pin, if (tab.pinned) i18n.t(.brw_unpin_tab) else i18n.t(.brw_pin_tab), tab.pinned)) pin = tab.id;
         var close_data: dvui.WidgetData = undefined;
-        if (!tab.pinned and dvui.buttonIcon(@src(), "Close tab", icons.tvg.lucide.x, .{}, .{}, .{
+        if (!tab.pinned and dvui.buttonIcon(@src(), i18n.t(.brw_close_tab), icons.tvg.lucide.x, .{}, .{}, .{
             .data_out = &close_data,
             .gravity_y = 0.5,
             .min_size_content = .{ .w = 12, .h = 12 },
@@ -124,7 +125,7 @@ pub fn render() void {
     row.deinit();
     scroll.deinit();
     var new_data: dvui.WidgetData = undefined;
-    const create = dvui.buttonIcon(@src(), "New tab", icons.tvg.lucide.plus, .{}, .{}, .{
+    const create = dvui.buttonIcon(@src(), i18n.t(.brw_new_tab), icons.tvg.lucide.plus, .{}, .{}, .{
         .data_out = &new_data,
         .gravity_y = 0.5,
         .min_size_content = .{ .w = 16, .h = 16 },

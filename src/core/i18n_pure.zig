@@ -10,7 +10,10 @@ const std = @import("std");
 
 const en_strings = @import("locales/en.zig").strings;
 
-pub const Key = std.meta.FieldEnum(@TypeOf(en_strings));
+pub const Key = blk: {
+    @setEvalBranchQuota(20000);
+    break :blk std.meta.FieldEnum(@TypeOf(en_strings));
+};
 pub const key_count = @typeInfo(Key).@"enum".field_names.len;
 
 pub const LocaleDef = struct {

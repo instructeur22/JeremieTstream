@@ -54,7 +54,7 @@ pub fn renderForYouRail(card_w: f32) void {
             .gravity_y = 0.5,
             .margin = .{ .x = 0, .y = 0, .w = theme.spacing.sm, .h = 0 },
         });
-        _ = dvui.label(@src(), "For You", .{}, .{
+        _ = dvui.label(@src(), "{s}", .{@import("../core/i18n.zig").t(.for_you)}, .{
             .color_text = cc.wrap(theme.colors.text_primary),
             .font = dvui.themeGet().font_heading,
             .gravity_y = 0.5,
