@@ -1385,4 +1385,17 @@ pub const strings = .{
     .web_int_add_playlist = "Add playlist",
     .web_int_not_connected = "Not connected.",
     .web_int_install = "Install",
+    // Commons / add-ons & clips
+    .web_com_loading_repos = "Loading repositories…",
+    .web_com_fetch_catalog = "Fetch signed catalog",
+    .web_com_remove_repo = "Remove repository",
+    .web_com_perms_prefix = "Requests: ",
+    .web_com_perms_none = "none",
+    .web_com_perms_suffix = ". Install and approve on the JeremieTstream host under Plugins → Sources.",
+    .web_com_play_clip = "Play clip",
+    .web_com_send_peer = "Send to other JeremieTstream",
+    .web_com_clip_sent = "Clip sent",
+    .web_com_delete_clip = "Delete clip",
+    .web_com_moments_some = "Send uses the other JeremieTstream address and token above.",
+    .web_com_moments_empty = "Share a clip from a local file playing on this JeremieTstream.",
 };

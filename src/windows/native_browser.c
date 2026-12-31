@@ -1406,10 +1406,17 @@ void opal_browser_test_pump(void) {
     static volatile LONG never;
     pump_until(&never, 10);
 }
+static volatile LONG cdp_pending = 0;
+static volatile HRESULT last_cdp_hr = S_OK;
 static HRESULT on_devtools(Handler *h, void *a, void *b) {
     (void)h; (void)b;
     HRESULT hr = (HRESULT)(LONG_PTR)a;
-    if (FAILED(hr)) fprintf(stderr, "opal_browser_test_key: CallDevToolsProtocolMethod failed (0x%08lx)\n", (unsigned long)hr);
+    last_cdp_hr = hr;
+    if (FAILED(hr)) {
+        fprintf(stderr, "opal_browser_test_key: CallDevToolsProtocolMethod failed (0x%08lx)\n", (unsigned long)hr);
+        fflush(stderr);
+    }
+    InterlockedExchange(&cdp_pending, 0);
     return S_OK;
 }
 void opal_browser_test_focus(void) {
@@ -1420,20 +1427,33 @@ void opal_browser_test_focus(void) {
     if (getenv("CI") && native_window) {
         SDL_ShowWindow(native_window);
         SDL_RaiseWindow(native_window);
+        if (sdl_hwnd && IsWindow(sdl_hwnd)) SetForegroundWindow(sdl_hwnd);
     } else if (sdl_hwnd && IsWindow(sdl_hwnd)) {
         ShowWindow(sdl_hwnd, SW_SHOWNOACTIVATE);
     }
     if (view->web) {
         Handler *h = handler(&IID_ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, on_devtools, 0, NULL, NULL);
         if (h) {
+            InterlockedExchange(&cdp_pending, 1);
             HRESULT hr = ICoreWebView2_CallDevToolsProtocolMethod(view->web, L"Emulation.setFocusEmulationEnabled", L"{\"enabled\":true}", (void *)h);
-            if (FAILED(hr)) fprintf(stderr, "opal_browser_test_focus: setFocusEmulationEnabled failed (0x%08lx)\n", (unsigned long)hr);
+            if (FAILED(hr)) {
+                InterlockedExchange(&cdp_pending, 0);
+                fprintf(stderr, "opal_browser_test_focus: setFocusEmulationEnabled failed (0x%08lx)\n", (unsigned long)hr);
+                fflush(stderr);
+            } else {
+                pump_until(&cdp_pending, 300);
+            }
             handler_release(h);
         }
     }
     ICoreWebView2Controller_MoveFocus(view->controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
     page_focused = 1;
     if (getenv("CI")) {
+        BOOL wv_vis = FALSE;
+        ICoreWebView2Controller_get_IsVisible(view->controller, &wv_vis);
+        fprintf(stderr, "opal_browser_test_focus diag: fg=%d host_vis=%d wv_vis=%d cdp_hr=0x%08lx\n",
+            sdl_hwnd && GetForegroundWindow() == sdl_hwnd ? 1 : 0, host_visible, wv_vis ? 1 : 0, (unsigned long)last_cdp_hr);
+        fflush(stderr);
         static volatile LONG never;
         pump_until(&never, 50);
     }
@@ -1458,7 +1478,7 @@ static void devtools_key(const char *type, const char *text, int repeat) {
         wchar_t *text_lit = js_string(raw);
         char *text_esc = text_lit ? utf8(text_lit) : NULL;
         const char *txt = text_esc ? text_esc : "\"\"";
-        snprintf(params, sizeof(params), "{\"type\":\"char\",\"key\":%s%s,\"text\":%s,\"unmodifiedText\":%s,\"windowsVirtualKeyCode\":%d,\"nativeVirtualKeyCode\":%d,\"autoRepeat\":%s}", key, code_field, txt, txt, vk, vk, repeat ? "true" : "false");
+        snprintf(params, sizeof(params), "{\"type\":\"char\",\"text\":%s,\"unmodifiedText\":%s,\"autoRepeat\":%s}", txt, txt, repeat ? "true" : "false");
         free(text_esc);
         free(text_lit);
     } else {

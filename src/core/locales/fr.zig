@@ -1381,4 +1381,17 @@ pub const strings = .{
     .web_int_add_playlist = "Ajouter une playlist",
     .web_int_not_connected = "Non connecté.",
     .web_int_install = "Installer",
+    // Dépôts d’extensions et extraits partagés
+    .web_com_loading_repos = "Chargement des dépôts…",
+    .web_com_fetch_catalog = "Récupérer le catalogue signé",
+    .web_com_remove_repo = "Retirer le dépôt",
+    .web_com_perms_prefix = "Autorisations : ",
+    .web_com_perms_none = "aucune",
+    .web_com_perms_suffix = ". Installez et approuvez sur l’hôte JeremieTstream dans Extensions → Sources.",
+    .web_com_play_clip = "Lire l’extrait",
+    .web_com_send_peer = "Envoyer vers un autre JeremieTstream",
+    .web_com_clip_sent = "Extrait envoyé",
+    .web_com_delete_clip = "Supprimer l’extrait",
+    .web_com_moments_some = "L’envoi utilise l’adresse et le jeton de l’autre JeremieTstream ci-dessus.",
+    .web_com_moments_empty = "Partagez un extrait d’un fichier local en cours de lecture sur ce JeremieTstream.",
 };
