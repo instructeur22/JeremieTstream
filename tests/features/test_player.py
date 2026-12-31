@@ -15,6 +15,7 @@ def test_audio_connection_policy():
     # track and plays video silently — the "disconnected" path never sees it, so
     # the gate must notice aid=="no" with a forced device and re-open the track.
     ac = _src("src/ui/audio_connection.zig")
+    en = _src("src/core/locales/en.zig")
     remote = _src("src/services/remote.zig")
     checks = {
         "dead-but-listed output detected": ("audioDroppedBy" in ac
@@ -23,7 +24,8 @@ def test_audio_connection_policy():
         "recovery re-opens the track, not just the device": ("reinitAudio" in ac
                                                             and '"aid", "no"' in ac
                                                             and '"aid", "auto"' in ac),
-        "recovery persists the fallback": ("Audio output could not be opened" in ac
+        "recovery persists the fallback": ("i18n.t(.audio_open_fallback)" in ac
+                                           and "Audio output could not be opened" in en
                                            and "state.app.audio_device_len = 0" in ac),
         "deliberate audio-off is respected": ("audio_off_intent" in ac
                                               and "audio_off_intent" in remote),
@@ -101,10 +103,12 @@ def test_typed_playback_load_seam():
 def test_single_media():
     main = _src("src/main.zig")
     inp = _src("src/ui/input.zig")
+    en = _src("src/core/locales/en.zig")
     hdr = _src("src/ui/header.zig")
     # Frame-top collapse keeps exactly one player; Ctrl+T retired; Add screen gone.
     if ("players.items.len > 1" in main and "orderedRemove" in main
-            and "Single-player mode" in inp and "Add screen" not in hdr):
+            and "i18n.t(.inp_single_player)" in inp and "Single-player mode" in en
+            and "Add screen" not in hdr):
         return "pass", "collapse-to-one + multistream affordances removed"
     return "fail", "single-media invariant not fully wired"
 
@@ -2245,15 +2249,18 @@ def test_now_playing_pill():
 @test("Audio device prompt is a non-blocking bottom-right toast", "Player")
 def test_audio_prompt_toast():
     ac = _src("src/ui/audio_connection.zig")
+    en = _src("src/core/locales/en.zig")
     start = ac.find("fn renderPrompt(")
     body = ac[start:ac.find("fn drawPromptFixture(", start)]
     checks = {
         "no modal window": "floatingWindow" not in body and ".modal = true" not in body,
         "floats bottom-right": "dvui.FloatingWidget" in body and ".from_gravity_x = 0.0, .from_gravity_y = 0.0" in body,
         "clears the player bar": "hasLoadedMedia()" in body,
-        "actions kept": '"Switch output"' in body and '"Not now"' in body and "audio-toast-close" in body,
+        "actions kept": ("i18n.t(.audio_switch_btn)" in body and "i18n.t(.audio_not_now)" in body
+                         and '"Switch output"' in en and '"Not now"' in en and "audio-toast-close" in body),
         "connect does not pause": "pending = device;" in ac and "Paused. Switch" not in ac,
-        "disconnect pauses": ac.count("pauseAll()") >= 2 and "arrived_missing.update(" in ac and "Audio output disconnected. Paused." in ac,
+        "disconnect pauses": (ac.count("pauseAll()") >= 2 and "arrived_missing.update(" in ac
+                              and "i18n.t(.audio_disc_paused)" in ac and "Audio output disconnected. Paused." in en),
     }
     failed = [k for k, ok in checks.items() if not ok]
     if failed:

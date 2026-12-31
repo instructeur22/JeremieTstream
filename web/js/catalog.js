@@ -122,7 +122,7 @@ function wireTorrentFiles(){
         // Classify on the FILE NAME; the /stream URL hides the extension in a
         // query param (see playback_target_pure).
         dispatchPlay(streamUrl(f.rel), f.name, () => {
-          pb.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent ✓') : 'Sent ✓');
+          pb.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent') : 'Sent');
           apiMutation('/downloads/play?file=' + encodeURIComponent(f.rel)).catch(()=>{});
         }, f.name);
         if (PLAY_HERE && f.progress < 100 && classifyPlayable(f.name) === 'direct')
@@ -253,7 +253,7 @@ async function loadDownloads(){
         if (HOSTED) return openPlayer(rel);
         return playInBrowser(streamUrl(rel), rel, rel);
       }
-      button.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent ✓') : 'Sent ✓');
+      button.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent') : 'Sent');
       apiMutation('/downloads/play?file=' + button.dataset.n).catch(() => { button.textContent = (typeof tr === 'function' ? tr('web_cat_retry_app', 'Retry on JeremieTstream') : 'Retry on JeremieTstream'); });
     });
     downloads.querySelectorAll('[data-file-action]').forEach(button => button.onclick = async () => {

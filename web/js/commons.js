@@ -16,7 +16,7 @@ async function loadAddonRepositories() {
         const item = document.createElement('article'); item.className = 'file';
         const copy = document.createElement('div'); copy.className = 'n';
         const name = document.createElement('strong'); name.textContent = `${addon.name} · ${addon.version}`; copy.append(name);
-        const permissions = document.createElement('p'); permissions.className = 'hint'; permissions.textContent = `${typeof tr === 'function' ? tr('web_com_perms_prefix', 'Requests: ') : 'Requests: '}${(addon.permissions || []).join(', ') || (typeof tr === 'function' ? tr('web_com_perms_none', 'none') : 'none')}${typeof tr === 'function' ? tr('web_com_perms_suffix', '. Install and approve on the JeremieTstream host under Plugins → Sources.') : '. Install and approve on the JeremieTstream host under Plugins → Sources.'}`; copy.append(permissions);
+        const permissions = document.createElement('p'); permissions.className = 'hint'; permissions.textContent = `${typeof tr === 'function' ? tr('web_com_perms_prefix', 'Requests: ') : 'Requests: '}${(addon.permissions || []).join(', ') || (typeof tr === 'function' ? tr('web_com_perms_none', 'none') : 'none')}${typeof tr === 'function' ? tr('web_com_perms_suffix', '. Install and approve on the JeremieTstream host under Plugins > Sources.') : '. Install and approve on the JeremieTstream host under Plugins > Sources.'}`; copy.append(permissions);
         if (addon.panel) {
           const heading = document.createElement('h4'); heading.textContent = addon.panel.title;
           const body = document.createElement('p'); body.textContent = addon.panel.body;

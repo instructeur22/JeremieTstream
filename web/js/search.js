@@ -14,7 +14,7 @@ async function queueMedia(url, title, button){
   try {
     await api('/ingest?type=queue&url=' + encodeURIComponent(url)
       + (title ? '&title=' + encodeURIComponent(title) : ''));
-    if (button) button.textContent = (typeof tr === 'function' ? tr('web_srch_queued', 'Queued ✓') : 'Queued ✓');
+    if (button) button.textContent = (typeof tr === 'function' ? tr('web_srch_queued', 'Queued') : 'Queued');
     toast((typeof tr === 'function' ? tr('web_srch_added_toast', 'Added to queue') : 'Added to queue'));
   } catch {
     if (button) { button.disabled = false; button.textContent = (typeof tr === 'function' ? tr('web_srch_retry_queue', 'Retry queue') : 'Retry queue'); }
@@ -24,7 +24,7 @@ async function queueMedia(url, title, button){
 function playMediaUrl(url, title, button){
   if (!url) return;
   const fallback = () => remoteOpenUrl(url, title).then(() => {
-    if (button) button.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent ✓') : 'Sent ✓');
+    if (button) button.textContent = (typeof tr === 'function' ? tr('web_common_sent', 'Sent') : 'Sent');
   }).catch(() => { if (button) button.textContent = (typeof tr === 'function' ? tr('web_common_retry', 'Retry') : 'Retry'); });
   dispatchPlay(url, title || url, fallback, title || url);
 }

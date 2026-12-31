@@ -112,7 +112,8 @@ def test_native_browse_responsiveness():
     assert "library.listRoots" in snapshot and "library.search" in snapshot
     assert "layout.acceptsSnapshot(requested_key, key, library.revision())" in snapshot
     assert "spawnLegacy(snapshotWorker" in native and "snapshot.?.key.eql(key)" in native
-    assert "Loading indexed files" in native
+    assert "i18n.t(.loc_loading_indexed)" in native
+    assert "Loading indexed files" in _src("src/core/locales/en.zig")
     pure = _src("src/ui/local_library_layout_pure.zig")
     assert "for (0..120)" in pure and "current_revision == completed.revision" in pure
     service = _src("src/services/local_library.zig")

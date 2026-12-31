@@ -122,7 +122,7 @@ $('acc-token-copy').onclick = async () => {
   try {
     const d = await api('/access/token');
     await navigator.clipboard.writeText(d.token || '');
-    btn.textContent = (typeof tr === 'function' ? tr('web_acc_copied', 'Copied ✓') : 'Copied ✓'); setTimeout(() => btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_tok', 'Copy token') : 'Copy token'), 1500);
+    btn.textContent = (typeof tr === 'function' ? tr('web_acc_copied', 'Copied') : 'Copied'); setTimeout(() => btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_tok', 'Copy token') : 'Copy token'), 1500);
   } catch { btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_err', 'Copy failed') : 'Copy failed'); setTimeout(() => btn.textContent = (typeof tr === 'function' ? tr('web_acc_copy_tok', 'Copy token') : 'Copy token'), 1500); }
 };
 $('acc-token-rotate').onclick = async () => {

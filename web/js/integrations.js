@@ -144,7 +144,7 @@ $('plug-save').onclick = async () => {
     if ($('plug-token').value) await put('token', $('plug-token').value);
     if ($('plug-debrid-key').value) await put('debrid_key', $('plug-debrid-key').value);
     $('plug-token').value = ''; $('plug-debrid-key').value = '';
-    $('plug-hint').textContent = (typeof tr === 'function' ? tr('web_int_saved', 'Integrations saved ✓') : 'Integrations saved ✓');
+    $('plug-hint').textContent = (typeof tr === 'function' ? tr('web_int_saved', 'Integrations saved') : 'Integrations saved');
     loadPlugins();
   } catch (error) { $('plug-hint').textContent = error.message || 'Could not save integrations.'; }
 };
@@ -196,7 +196,7 @@ $('trakt-save').onclick = async () => {
   // Empty means "leave alone", same rule as the integrations block above.
   try {
     await saveTraktDrafts();
-    $('trakt-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓');
+    $('trakt-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved') : 'Saved');
     loadTrakt();
   } catch (error) { $('trakt-hint').textContent = error.message; }
 };
@@ -457,7 +457,7 @@ $('ltv-custom-save').onclick = async () => {
       url:$('ltv-custom').value.trim(), adult:$('ltv-custom-adult').checked ? '1' : '0'});
     $('ltv-custom-name').value = ''; $('ltv-custom').value = ''; $('ltv-custom-adult').checked = false;
     $('ltv-custom-save').dataset.id = ''; $('ltv-custom-save').textContent = (typeof tr === 'function' ? tr('web_int_add_playlist', 'Add playlist') : 'Add playlist');
-    $('ltv-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓'); await loadLiveTvSources();
+    $('ltv-hint').textContent = (typeof tr === 'function' ? tr('web_common_saved', 'Saved') : 'Saved'); await loadLiveTvSources();
   } catch (error) { toast(error.message || 'Could not save playlist'); }
 };
 $('ltv-custom-list').addEventListener('click', async event => {
@@ -864,7 +864,7 @@ function wireSettings(){
     // with a reverted field and no explanation.
     if (!r.ok) await loadSettings();
     else if (key === 'theme') applyTheme(val);
-    $('cfg-hint').textContent = r.ok ? (typeof tr === 'function' ? tr('web_common_saved', 'Saved ✓') : 'Saved ✓') : (d.error || 'Could not save ' + key);
+    $('cfg-hint').textContent = r.ok ? (typeof tr === 'function' ? tr('web_common_saved', 'Saved') : 'Saved') : (d.error || 'Could not save ' + key);
   };
   $('cfg-list').querySelectorAll('input[type=checkbox]').forEach(el => el.onchange = () => save(el));
   $('cfg-list').querySelectorAll('input:not([type=checkbox])').forEach(el => {

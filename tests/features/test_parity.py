@@ -357,8 +357,10 @@ def test_source_catalog_paging():
         "pages through the catalog": "SRC_PAGE" in ui and "srcShown += SRC_PAGE" in ui,
         # The unfiltered branch must carry the count too — that was the bug.
         "states the bound when unfiltered": "sources in the catalog · showing" in ui,
-        "states the bound when filtered": "· showing ${rows.length}" in ui,
-        "remainder is reachable": "Show ${Math.min(SRC_PAGE" in ui,
+        "states the bound when filtered": ("· showing ${rows.length}" in ui
+                                            or ("web_src_match_summary" in ui and "· showing {3}" in ui)),
+        "remainder is reachable": ("Show ${Math.min(SRC_PAGE" in ui
+                                   or ("web_src_show_more" in ui and "Show {0} more of {1}" in ui and "Math.min(SRC_PAGE" in ui)),
         # Typing a filter must go back to page one, or the old offset hides
         # matches that are now near the top.
         "filter resets paging": "srcShown = SRC_PAGE; renderSources();" in ui,
