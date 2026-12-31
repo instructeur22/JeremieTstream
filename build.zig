@@ -58,7 +58,9 @@ fn buildSupported(b: *std.Build) void {
     // About page — and, worse, telling every 0.6.1 user an update was
     // available forever, because the update check compares this string to the
     // latest GitHub tag (issue #21).
-    build_options.addOption([]const u8, "app_version", zonVersion(b));
+    const app_version_opt = b.option([]const u8, "app-version", "Override display and updater version (defaults to build.zig.zon)");
+    const app_version = if (app_version_opt) |v| (if (v.len > 0) v else zonVersion(b)) else zonVersion(b);
+    build_options.addOption([]const u8, "app_version", app_version);
 
     build_options.addOption([]const u8, "tmdb_default_token", embeddedKey(b, &.{ "OPAL_TMDB_TOKEN", "TMDB_API_TOKEN" }));
     build_options.addOption([]const u8, "omdb_default_key", embeddedKey(b, &.{ "OPAL_OMDB_KEY", "OMDB_API_KEY" }));
